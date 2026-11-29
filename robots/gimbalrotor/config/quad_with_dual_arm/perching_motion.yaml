@@ -47,7 +47,7 @@ attitude_mask: [1, 1, 1]             # roll, pitch, yaw: 1 free within max_body_
 attitude_weight: 3.0                 # IK residual pulling the offset back to zero (per rad)
 
 # the flight planning (OMPL RRTConnect)
-margin: 0.03         # [m] clearance from the scene in flight
+margin: 0.1         # [m] clearance from the scene in flight (including back_arm passing under the bar)
 bar_margin: 0.08     # [m] clearance of the front arm passing over the bar (link2, link3, hook) from it in flight
 hull_margin: 0.02    # [m] CoM inside the rotor hull
 thrust_margin: 1.3   # lift capacity / weight
