@@ -14,7 +14,7 @@ output: package://gimbalrotor/config/quad_with_dual_arm/trajectories/perching_mo
 # towards +x, and its rear arm is held out to world +x
 task_frame: [0.0, 0.0, 3.141592653589793]  # [m, m, rad]
 bar_x: 0.0          # [m]
-bar_z: 1.075          # [m]
+bar_z: 1.045          # [m]
 bar_radius: 0.03   # [m] cylindrical approximation of the real 0.05 m square bar
 
 # the task
