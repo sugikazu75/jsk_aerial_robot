@@ -73,7 +73,7 @@ controller:
     # roll integrates while hanging (the hook turned about the arm tilts the robot in roll), faster by
     # contact_integral_scale while a contact is on; what it gathers goes out with the load as the contacts
     # go off, so that the robot does not tilt the other way once free
-    contact_integral: [roll]
+    contact_integral: [roll, pitch]
     contact_integral_scale: 10.0
     torque_limit_ratio: 0.75   # of the effort limit of the URDF
     torque_limited_joints: [front_arm_joint1, front_arm_joint2, front_arm_joint3,
