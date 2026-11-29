@@ -75,7 +75,7 @@ controller:
     # go off, so that the robot does not tilt the other way once free
     contact_integral: [roll, pitch]
     contact_integral_scale: 10.0
-    torque_limit_ratio: 0.75   # of the effort limit of the URDF
+    torque_limit_ratio: 0.5   # of the effort limit of the URDF
     torque_limited_joints: [front_arm_joint1, front_arm_joint2, front_arm_joint3,
                             back_arm_joint1, back_arm_joint2, back_arm_joint3]
     # switched by <ns>/whole_body/contacts/<name>/activate (std_srvs/SetBool); the frames from the plan

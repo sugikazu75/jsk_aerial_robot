@@ -31,7 +31,7 @@ joint_speed: 0.4           # [rad/s]
 joint_margin: 0.05         # [rad] inside the joint limits of the URDF
 pitch_reference: 0.0       # [rad] of the body
 max_pitch: 0.3             # [rad] from the reference
-max_effort_ratio: 0.75     # share of the URDF effort limits the rear arm joints may take (static)
+max_effort_ratio: 0.5      # share of the URDF effort limits the rear arm joints may take (static)
 check_collision: true      # the robot against itself (not the scene)
 collision_margin: 0.01     # [m]
 

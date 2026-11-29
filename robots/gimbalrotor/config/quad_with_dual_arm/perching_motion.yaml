@@ -37,7 +37,7 @@ approach: 0.16          # [m] along the opening of the hook onto the bar (the ho
 
 # the statics
 min_lift: 0.25           # share of the weight the rotors carry at least (each the same, along up)
-max_effort_ratio: 0.75   # share of the URDF effort limit each joint may take (also the optimisation's)
+max_effort_ratio: 0.5   # share of the URDF effort limit each joint may take (also the optimisation's)
 max_thrust_tilt: 1.5707963267948966  # [rad] of the thrust from up (also the gimbal limits of the optimisation)
 
 # the body attitude: R = R_ref exp(offset)
