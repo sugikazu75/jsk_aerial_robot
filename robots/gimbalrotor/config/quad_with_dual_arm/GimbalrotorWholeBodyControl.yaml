@@ -69,11 +69,11 @@ controller:
     solver_tolerance: 1.0e-6      # ProxQP eps_abs, eps_rel (a loose one, e.g. 1e-3, leaves the contacts nearly unloaded)
     solver_max_iteration: 10000
     wrench_weight: [1.0, 1.0, 1.0, 10.0, 10.0, 10.0]  # force, torque (world, about the CoG)
-    freeze_integral_in_contact: [x, y, z, yaw]  # the PIDs that hold their integral while a contact carries load
+    freeze_integral_in_contact: [x, y, z]  # the PIDs that hold their integral while a contact carries load
     # roll integrates while hanging (the hook turned about the arm tilts the robot in roll), faster by
     # contact_integral_scale while a contact is on; what it gathers goes out with the load as the contacts
     # go off, so that the robot does not tilt the other way once free
-    contact_integral: [roll, pitch]
+    contact_integral: [roll, pitch, yaw]
     contact_integral_scale: 10.0
     torque_limit_ratio: 0.5   # of the effort limit of the URDF
     torque_limited_joints: [front_arm_joint1, front_arm_joint2, front_arm_joint3,
