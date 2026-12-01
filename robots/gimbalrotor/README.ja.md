@@ -136,7 +136,19 @@ IK はバーや環境との干渉を見ていません(見ているのは自己�
 
 ### 評価実験: バーの有無による手先精度の比較
 
-両条件とも、計画上の同じ姿勢・同じ位置から始めます。開始点は軌道ファイルの最初のフック接触フレーム(`start_frame: hook`)で、どちらの条件でも `perching_task.py` でそこまで移動します。`hand_accuracy_test.py` は、そのフレームからハンギング IK で後腕の手先を世界座標の同じ目標へ順に動かします。IK は実測ではなく計画から始めるので、フック点は計画上のバー位置(世界座標で固定)になり、指令姿勢は両条件で同じです。違うのは、バーの有無と全身制御器のフック接触だけです。
+途中で試験を中断してバーから離脱したい場合は、別ターミナルから独立したスクリプトを実行します。
+
+```bash
+rosrun gimbalrotor unhook.py __ns:=gimbalrotor
+```
+
+同じ名前空間の `hand_accuracy_test`・`hanging_teleop`・`perching_task`・`follow_trajectory`・`check_pre_hook_motion` のうち、機体／アームの指令を出しているノードに ROS shutdown を要求し、指令の配信登録が消えたことを確認してから制御を引き継ぎます。飛行制御器・推定器・ナビゲータ・サーボブリッジ・ジョイスティックは停止しません。精度試験の起動は不要で、試験側の緊急操作サービスやボタンにも依存しません。
+
+その後、計画のフック姿勢へ速度を制限して戻り、実測の収束を確認して接触を解除し、ロータへの荷重移行を待ってアプローチを逆再生します。離脱位置で速度ゼロのホバリング指令を残して終了するので、続けてテレオペでバーから離れて着陸します。自動離陸・自動着陸は行いません。フィードバックの途切れでは進行を止め、収束タイムアウトや接触解除の失敗では再試行します。設定は `config/quad_with_dual_arm/unhook.yaml` です。
+
+別の unhook ノードが既に動作中なら新しいものは制御を開始しません。既定名以外のノードが機体／アーム指令を出している場合は、そのノードが停止するまで待ちます。別名で動かしている動作スクリプトは `stop_motion_nodes` に明示します。実行には現在の HOVER 状態と有効な計画ファイルが必要です。
+
+両条件とも、`perching_task.py` で軌道ファイルの最初のフック接触フレーム(`start_frame: hook`)へ移動します。`hand_accuracy_test.py` は、既定では接触荷重が落ち着いた後の実測姿勢から IK を初期化し、後腕の手先を同じ世界座標の目標へ順に動かします(`start_from_measurement: true`)。フック点とアームの面も、その実測姿勢から決まります。両条件で目標リストを共通にし、初期姿勢の違いはログで確認します。
 
 #### 評価実験の実行手順(bringup 起動済み、ホバリング中)
 
@@ -150,21 +162,90 @@ IK はバーや環境との干渉を見ていません(見ているのは自己�
    ```bash
    rosrun gimbalrotor hand_accuracy_test.py __ns:=gimbalrotor _contact:=true
    ```
-   スクリプトはフック接触を有効にし、ロボットが収束するまで開始フレームを保持します(`converge_*`)。その後、目標ごとに手先を動かし(MOVE、`settle_time` の SETTLE、`measure_time` の MEASURE)、最後に手先を開始位置へ戻します。`finish: unhook`(既定)の場合は、続けて開始フレームに収束させ、接触を無効にして荷重が回転翼に戻るのを待ち、アプローチを逆再生してフックをバーから抜きます。全体で約 1.5 分です。着陸はジョイスティックで行います。
+   スクリプトはフック接触を有効にし、既存の指令を維持して荷重の移行を待ちます。その後、目標ごとに手先を動かし(MOVE、`settle_time` の SETTLE、`measure_time` の MEASURE)、最後に手先を実測の開始位置へ戻します。`finish: unhook`(既定)の場合は、続けて計画の開始フレームに収束させ、接触を無効にして荷重が回転翼に戻るのを待ち、アプローチを逆再生してフックをバーから抜きます。着陸はジョイスティックで行います。
 
 バーなし(ファイル名は `hover`): バーを外し、接触を切り替えずに同じ動作をします。
+
+目標に収束しなくても、`move_timeout`（既定 15 秒）で MOVE を終了し、SETTLE 3 秒・MEASURE 5 秒の後に次の目標へ進みます。記録直前だけフィードバックが古くなった場合は、その行を省いて続けます。起動時のフィードバックは 5 秒間（実時間）待ち直し、復旧しない場合や測定・IK・ファイル出力でエラーが起きた場合は、残りの試験を打ち切って `finish` に進みます。
+
+`finish: unhook` では、計画姿勢への復帰を速度制限し、収束タイムアウトや接触解除サービスの失敗でノードを終了せず再試行します。新しい機体・CoG・関節フィードバックがない間は最後の指令を速度ゼロで保持し、接触解除や軌道の先送りをせず復旧を待ちます。接触解除に成功した後は、荷重移行待ちと逆アプローチを続けます。操縦者がホバリング以外の状態へ切り替えた場合と ROS 終了時には中断します。`return_to_start: false` でも unhook は実行します（省略されるのは測定用の手先復帰だけです）。
 
 ```bash
 rosrun gimbalrotor perching_task.py __ns:=gimbalrotor _after_hook:=stop _switch_contacts:=false   # フック時フレームで R1
 rosrun gimbalrotor hand_accuracy_test.py __ns:=gimbalrotor _contact:=false
 ```
 
-2 つの結果を比較します(ログは `~/.ros/hand_accuracy/` にあります)。
+`hand_accuracy_test.py` は運動と評価区間の生成を担当します。既定では CSV を保存せず、
+各周期の目標・`move/settle/measure`・FK・IK・推力・トルクを JSON の `std_msgs/String` として
+`/gimbalrotor/hand_accuracy_test/sample` に配信します。初期姿勢と設定は latched の
+`/gimbalrotor/hand_accuracy_test/metadata`、目標 Pose は `.../target_pose` です。
+外部の手先点は制御に入力しません。
+
+rosbag には上記トピックに加えて、手先点と `/gimbalrotor/four_axes/command` を記録します。
+`rosbag record -a` を使っていれば追加の CSV は不要です。トピックを限定している場合は、
+点の ID が遮蔽後に変わるため、点トピックを正規表現でまとめて記録してください。
 
 ```bash
-rosrun gimbalrotor compare_hand_accuracy.py ~/.ros/hand_accuracy/<hover>.csv ~/.ros/hand_accuracy/<perching>.csv
+rosbag record -O hand_accuracy.bag -e '/gimbalrotor/hand_accuracy_test/.*|/gimbalrotor/mocap_node/markers/.*/point|/gimbalrotor/four_axes/command'
 ```
 
-目標は手先の世界座標 `[x, z]` で、手先の向きのオフセットも任意で指定できます(`[x, z, dangle]`)。現在の計画では、フック時のルートは約 (0.00, 0.70)、手先は (0.64, 0.66) で水平に前を向き(計画の `hang_rear_joints` [0, 1.2, -1.2])、フック点は (0.00, 1.10) です。既定の 5 点は機体の前方で、開始時の手先の少し下から上までにあり、手先は水平のままです。この 5 点は、IK をオフラインで順番どおりに解いて確認済みで、すべて届き、機体は持ち上がらず、ロボットとバーの距離は 0.28 m 以上あります。IK はバーとの干渉を見ないので、目標を追加するときは同じように事前に確認してください(`hand_accuracy_test.yaml` のコメントを参照)。
+`scripts/analysis/compare_hand_accuracy_bags.py` 冒頭の `RUNS` に、各条件の bag ファイル名と
+手先マーカーの `point_topics` をハードコードして実行します。1 条件だけでも実行できます。
 
-ログには、実測の手先(推定したベースリンク姿勢と関節角からの順運動学)、IK の手先、各ロータの推力指令、フック接触力、全身制御 QP の関節トルクを記録します。設定は `config/quad_with_dual_arm/hand_accuracy_test.yaml`、IK のパラメータは `hanging_teleop.yaml` のものを使います。比較スクリプトは、目標ごとに手先誤差(全体・IK 分・制御分)、推力、接触力、トルク飽和を出力します。IK が制約するのは後腕の自重トルクだけです。バーの荷重を受ける前腕のトルクは QP だけが制約し、上限に達すると接触からロータへ荷重を移すか、QP が解けずに通常の配分に戻ります。推力を比較する前に `tau_sat` と `qp_fail` を確認してください。
+```python
+RUNS = [
+    dict(label="hover", bag="/path/hover.bag",
+         point_topics=["/gimbalrotor/mocap_node/markers/id_123/point"]),
+    dict(label="perching", bag="/path/perching.bag",
+         point_topics=["/gimbalrotor/mocap_node/markers/id_456/point"]),
+]
+```
+
+```bash
+rosrun gimbalrotor compare_hand_accuracy_bags.py
+```
+
+各目標の MEASURE 区間だけを使い、開始位置への復帰 (`rep=-1`) は除外します。
+位置の3次元 RMSE・平均誤差のノルム・平均位置周りのばらつき・平均誤差 XYZ [mm]、
+観測数と実効観測レート、推力指令の平均・標準偏差、FK・IKによる位置誤差、
+実測点−IK指令の追従誤差（直前のIKサンプルと最大0.1秒で対応）、
+接触力・トルク飽和・QP成否を `rosbag/hand_accuracy_comparison/summary.json` に保存し、
+比較図を `comparison.png` に出力します。点は補間せず、点の元のサンプル数で評価します。
+`expected_point_rate` [Hz] を設定すれば観測率も出力します。
+
+古い bag に `sample` がない場合は、各 RUN に
+`windows=[dict(start=30.0, end=35.0, index=0, goal=[0.65, 0.0, 0.60])]` のように
+評価時間（bag 開始からの秒、終了時刻を含まない）と世界 XYZ 目標を指定できます。
+この場合、FK・トルク等の `sample` 由来の指標は取得できません。
+
+点の時刻はモーキャプノードのROS受信時刻を使います。必要なら各 RUN の `time_offset` [s] で
+点時刻を補正します。点座標とIK目標の原点・軸が一致していることを確認してください。
+マーカー中心と評価手先が離れている場合、固定向きに限り `marker_offset_world` [m] で
+「マーカー位置 − 手先位置」を指定できます。点だけでは手先の姿勢を測れないため、
+姿勢が変化する取付オフセットをこの定数で補正することはできません。
+遮蔽後の別 ID を `point_topics` に追加する場合、同じ物理マーカーだけを指定します。
+
+従来の CSV 解析・IK 計算時間の再計算・目標のオフライン検証を使う場合に限り、
+試験実行時に `_save_csv:=true` を指定すると `~/.ros/hand_accuracy/` に CSV/YAML も保存します。
+飛行せずに IK の計算時間を調べる場合は、同時に記録した rosbag とこの CSV（同名の YAML も必要）を使います。
+
+```bash
+rosrun gimbalrotor benchmark_hand_ik.py <take.bag> ~/.ros/hand_accuracy/<run>.csv --out-dir rosbag/ik_benchmark
+```
+
+ROS master や実機接続は不要で、制御指令は送信しません。記録した機体姿勢・関節角・接触力・トルクを入力し、実際の `HangingFollower.step` を再計算します。`timing.csv` に各サイクルと QP の実時間・CPU 時間、QP 反復数・終了状態、別 Python スレッドの実行間隔を記録し、`summary.json` に目標別の集計と最も遅い入力を繰り返し解いた結果を保存します。モデルは現在の xacro を使い、`--urdf` で展開済み URDF を指定できます。センサ入力時刻と内部フィルタ状態の復元には近似を含むため、元の callback 実行順序や閉ループ運動を再現するものではありません。
+
+目標は手先の世界座標 `[x, z]` [m] で、向きのオフセットも指定できます(`[x, z, dangle]`)。既定の順序は `(0.650, 0.600) → (0.625, 0.550) → (0.550, 0.500) → (0.525, 0.525) → (0.575, 0.600) → 開始位置` です。take4 の手先開始位置は約 `(0.640, 0.635)` で、選定した 5 点はそこより低い領域です。腕の伸び切りと、上側へ折り畳んだ際の自己干渉を避け、胴体・支持腕を保持したまま後腕だけで動かす方針です。
+
+目標や順序を変える場合は、`validate_hand_accuracy_targets.py` で開始位置への復帰まで確認します。ROS master・実機接続は不要です。
+
+```bash
+rosrun gimbalrotor validate_hand_accuracy_targets.py \
+  --metadata ~/.ros/hand_accuracy/<run>.yaml \
+  --config config/quad_with_dual_arm/hand_accuracy_test.yaml \
+  --out-dir rosbag/hand_targets --scenarios all --grid
+```
+
+170 点の固定胴体ワークスペースと、実際の follower による 50 Hz の経路を調べます。サーボの一次遅れ、接触の有無、開始位置 ±10 mm・ピッチ ±0.02 rad の単独条件と組み合わせ、計画開始姿勢を含みます。ロボットの凸包・回転翼の掃引円柱と、現在のバー（円柱および 0.05 m 角柱）・支柱・床を照合します。`--static-path <scenario.csv>` で独立した静力学 QP、`--audit-results <results-dir>` で遅れを含む関節経路の 10 ms ごとの幾何検査、`--unhook-path <scenario.csv>` で計画への復帰と逆アプローチの非接触部分も調べられます。フックとバーの意図した接触は除外しており、フックの接触動力学や機体の飛行応答を再現する検証ではありません。
+
+ログには、実測の手先(推定したベースリンク姿勢と関節角からの順運動学)、IK の手先、各ロータの推力指令、フック接触力、全身制御 QP の関節トルクを記録します。設定は `config/quad_with_dual_arm/hand_accuracy_test.yaml`、IK のパラメータは `hanging_teleop.yaml` のものを使います。IK は両腕の静的トルクを制約し、飽和付近では予測トルクを増やさない制約も使います。ただし接触力は各 IK 計算内で固定しており、荷重の再配分は全身制御 QP に依存します。推力を比較する前に `tau_sat` と `qp_fail` を確認してください。

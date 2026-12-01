@@ -247,11 +247,21 @@ rosrun gimbalrotor perching_task.py __ns:=gimbalrotor _after_hook:=stop _switch_
 rosrun gimbalrotor hand_accuracy_test.py __ns:=gimbalrotor _contact:=false
 ```
 
-Compare the two runs (the logs are in `~/.ros/hand_accuracy/`):
+Record `/gimbalrotor/hand_accuracy_test/sample`, `/gimbalrotor/hand_accuracy_test/metadata`,
+`/gimbalrotor/four_axes/command` and the hand's PointStamped marker topics in rosbag.
+CSV output is disabled by default. Edit `RUNS` in `scripts/analysis/compare_hand_accuracy_bags.py`
+with each bag path and its hand marker topics, then run:
 
 ```bash
-rosrun gimbalrotor compare_hand_accuracy.py ~/.ros/hand_accuracy/<hover>.csv ~/.ros/hand_accuracy/<perching>.csv
+rosrun gimbalrotor compare_hand_accuracy_bags.py
 ```
+
+This evaluates native marker samples during MEASURE (excluding the return trial), producing
+3D RMSE, bias, fluctuation, observation counts, FK diagnostics and thrust/controller statistics
+in `rosbag/hand_accuracy_comparison/summary.json` and `comparison.png`. No CSV or ROS master is needed.
+Old bags without `sample` can use explicit bag-relative measurement windows and world XYZ goals
+in each RUN entry. See the script comments and README.ja.md for configuration and marker offsets.
+Use `_save_csv:=true` only if legacy CSV/YAML tools such as `benchmark_hand_ik.py` are needed.
 
 The targets are world `[x, z]` points of the hand, optionally with a hand-direction offset
 (`[x, z, dangle]`). With the current plan, the root is at about (0.00, 0.71) at the hook, the hand at
