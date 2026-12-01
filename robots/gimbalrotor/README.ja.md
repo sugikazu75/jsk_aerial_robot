@@ -43,7 +43,11 @@ MuJoCo モデル(`mujoco/quad_with_dual_arm/`)は、`config/mujoco_model.yaml` �
 
 **`follow_trajectory.py`** は軌道ファイルの重心、機体姿勢、アーム関節の目標をロボットに送ります。必要ならモータ始動と離陸を行い、最初のフレームへ移動して静止したあと、`~end_frame` まで再生してその姿勢を保持します。接触の成否は判断せず、制御器の接触も切り替えません。ファイル、速度、送信周期、初期移動は `follow_trajectory.yaml` で設定します。ファイル中の推力とジンバル角は送信しません。
 
-**`perching_task.py`** は同じ軌道追従に、フック接近前の収束待ち、低速接近、オペレータの OK/NG、接触の切り替え、その後の軌道再生を加えた SMACH の状態遷移です。NG のときは目標送信を止めて手動操縦に移り、接近開始点へ戻って再試行できます。判断と切り替えは `perching_task.yaml` で設定します。`after_hook: stop` ならフックを掛けた姿勢で終え、次のタスクへ引き継げます。
+**`perching_task.py`** は同じ軌道追従に、フック接近前の収束待ち、低速接近、オペレータの OK/NG、接触の切り替え、その後の軌道再生を加えた SMACH の状態遷移です。NG のときは目標送信を止めて手動操縦に移り、接近開始点へ戻って再試行できます。判断と切り替えは `perching_task.yaml` で設定します。`after_hook: stop` ならフックを掛けた姿勢で終え、次のタスクへ引き継げます。パーチングしてそのまま離脱するだけなら `after_hook: unhook` を与えます。フック接触を有効にしてフックを掛けた姿勢を保持し、オペレータの OK で接触を無効にしてアプローチを逆再生し、フックをバーから抜いて終了します(その後はテレオペ)。
+
+```bash
+rosrun gimbalrotor perching_task.py __ns:=gimbalrotor _after_hook:=unhook
+```
 
 **`hanging_teleop.py`** は RViz の Interactive Marker または `~target` (`PoseStamped`) から後ろの手先目標を受けます。全身 IK で前アームのフックをバー上に保ちながら、ルート、機体ピッチ、両アームを動かし、関節・トルク・衝突の制約を考慮します。重心、姿勢、アーム関節の目標を `~rate` で送り、速度、制限、IK の重みは `hanging_teleop.yaml` で設定します。
 

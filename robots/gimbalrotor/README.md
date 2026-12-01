@@ -63,7 +63,14 @@ file, playback speed, target rate and initial move; thrust and gimbal values in 
 convergence before the hook approach, a slower approach, operator OK/NG, contact switching and the
 remaining trajectory. After NG, it releases target control for teleoperation and can return to the
 approach start for another attempt. `perching_task.yaml` sets these decisions; `after_hook: stop`
-ends at the hooked pose for a subsequent task.
+ends at the hooked pose for a subsequent task. To perch and simply leave, give `after_hook: unhook`:
+the hook contact is switched on and the hooked pose held; on the operator's OK the contacts are
+switched off and the approach is played backwards, so the hook comes out of the bar, and the task ends
+there for teleoperation:
+
+```bash
+rosrun gimbalrotor perching_task.py __ns:=gimbalrotor _after_hook:=unhook
+```
 
 **`hanging_teleop.py`** takes a rear-hand target from an RViz interactive marker or
 `~target` (`PoseStamped`). Its whole-body IK moves the root, body pitch and arms while keeping the
