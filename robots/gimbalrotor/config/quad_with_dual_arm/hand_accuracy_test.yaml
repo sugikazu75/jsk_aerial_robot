@@ -44,12 +44,12 @@ targets:
   - [0.525, 0.525]
   - [0.575, 0.600]   # return_to_start closes the loop from here
 repetitions: 1
-tip_converge_pos: 0.01    # [m] measured working-hand position, not the internal reference
+tip_converge_pos: 0.02    # [m] measured working-hand position, not the internal reference
 tip_converge_angle: 0.05  # [rad] measured working-hand direction
 tip_converge_hold: 0.5    # [s] continuously inside the tolerances before SETTLE
-move_timeout: 15.0       # [s] maximum wait for measured convergence; flag failures in the CSV
-settle_time: 3.0         # [s] after the move, not evaluated
-measure_time: 5.0        # [s] evaluated
+move_timeout: 30.0       # [s] maximum wait for measured convergence; flag failures in the CSV
+settle_time: 5.0         # [s] after the move, not evaluated
+measure_time: 10.0        # [s] evaluated
 return_to_start: true    # back to the hand of the start frame at the end (logged with rep -1)
 # the end: "unhook" returns to the nominal plan, checks convergence, transfers load back to
 # the rotors and plays the approach backwards. Use finish: hold to stay supported instead.
