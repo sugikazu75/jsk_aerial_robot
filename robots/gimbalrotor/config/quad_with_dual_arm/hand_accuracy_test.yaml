@@ -2,53 +2,66 @@
 # parameter of the node: _key:=value). The IK and its speeds are those of hanging_teleop.yaml.
 
 # the condition: the hook contact of the whole-body controller on (perching: hanging on the bar) or off
-# (hover: no bar). The IK keeps the hook point (on the bar of the plan), the hook angle and the CoM below
-# the hook in both.
+# (hover: no bar). Both keep the initialized hook point; the supporting arm moves slowly.
+# With contact on, fresh whole-body QP force/torque feedback is required.
 contact: true
 hook_contact: hook_bar   # <ns>/whole_body/contacts/<name>/activate
-contact_wait: 2.0        # [s] the start frame held after the switch (> ramp_time of the contact)
+contact_wait: 5.0        # [s] the start frame held after the switch (> ramp_time of the contact)
+thrust_wait_timeout: 5.0 # [wall s] missing logging telemetry skips measurement and proceeds to finish
 label: ""                # appended to the file name
 
-# the start: a frame of the plan, the same in both conditions (perching_task.py brings the robot there:
-# _after_hook:=stop, and _switch_contacts:=false without the bar). The IK starts from it (the hook point
-# where the plan puts it on the bar), not from the measured robot.
+# perching_task.py brings the robot to the nominal hook frame. By default the experiment then
+# inherits the settled measured body/encoder state without replaying that nominal frame.
+# Keep the world-space target list identical across conditions; hand mocap is evaluation-only.
+start_from_measurement: true
 trajectory_file: package://gimbalrotor/config/quad_with_dual_arm/trajectories/perching_motion_optimized.json
 start_frame: hook        # "hook": the first contact of the file; or a frame number
-# the robot held at the start frame until it is there (else stopped)
+# Legacy mode only (start_from_measurement: false): hold/converge to this plan frame.
 converge_pos: 0.05       # [m] of the CoG
 converge_vel: 0.05       # [m/s] of the CoG
 converge_joint: 0.05     # [rad]
-converge_timeout: 15.0   # [s]
+converge_timeout: 15.0   # [wall s] per unhook convergence attempt; attempts continue while hovering
 
 # the hand in the world: [x, z] [m] (y that of the plane of the arms of the start frame), or [x, z, dangle]
-# with dangle [rad] the direction of the hand from that of the start frame. With the plan of
-# perching_motion_optimized.json (hang_rear_joints [0, 1.2, -1.2]) the root is at about (0.00, 0.70) at
-# the hook, the hand at (0.64, 0.66) pointing horizontally forward (+x), and the hook point at
-# (0.00, 1.10) on the bar (center (0.00, 1.075)). The targets are in front of the body, from below the
-# hand of the start to above it (back_arm_joint1 from +0.7 down to about -0.8 rad), out to x 0.7 (about
-# the reach there: x 0.75 is out of it), the hand kept horizontal. Checked offline with the IK
-# (hanging_teleop.yaml, in this order, from the start frame and back to it): all reached, the body
-# within 0.66..0.67 m, and the robot (its collision meshes, the propellers as the cylinders they sweep)
-# at least 0.28 m from the real 0.05 m square bar on the way. The IK does not check the bar: as the hand
-# goes up (z 0.9 and above) or back toward the body (x 0.4..0.5) it may lift the body toward the bar
-# (e.g. at (0.4, 0.7..0.8) or (0.8, 1.1) the body or the propellers come into it), so check a new target
-# or order before using it.
+# with dangle [rad] the direction of the hand from that of the measured start.
+# Selected from a 170-point fixed-body workspace scan at the take4 measured posture:
+# root z about 0.674 m, hand about (0.640, 0.635), hook z about 1.077 m.
+# Current scene: bar center z=1.045 m, radius=0.03 m (also checked as a 0.05 m square).
+# Stay below the initial hand, away from full extension and the upper folded-arm region.
+# This order is the shortest of the 120 closed tours through these five points (~0.382 m).
+# Validate the entire sequence AND return_to_start, using actual HangingFollower.step:
+#   rosrun gimbalrotor validate_hand_accuracy_targets.py --metadata <run>.yaml \
+#     --config <this-file> --out-dir <results> --scenarios all
+# Geometry includes convex robot meshes, swept rotor cylinders, bar, posts and floor;
+# only intended hook/bar contact is exempt. Nominal validation holds body/support still.
+# The loaded support arm remains near its existing torque limit; frozen-force IK and
+# static allocation checks do not cover contact dynamics or unmodeled obstacles.
+# The live IK checks self-collision, not scene collision. Revalidate if the start or scene changes.
 targets:
-  - [0.6, 0.45]   # below the hand of the start
-  - [0.65, 0.55]
-  - [0.7, 0.65]   # furthest out (near the reach)
-  - [0.65, 0.75]
-  - [0.6, 0.85]   # above (back_arm_joint1 about -0.8)
+  - [0.650, 0.600]   # short initial move down from the measured hand
+  - [0.625, 0.550]
+  - [0.550, 0.500]
+  - [0.525, 0.525]
+  - [0.575, 0.600]   # return_to_start closes the loop from here
 repetitions: 1
-move_timeout: 15.0       # [s] the target the IK follows does not get there (out of reach): go on
+tip_converge_pos: 0.01    # [m] measured working-hand position, not the internal reference
+tip_converge_angle: 0.05  # [rad] measured working-hand direction
+tip_converge_hold: 0.5    # [s] continuously inside the tolerances before SETTLE
+move_timeout: 15.0       # [s] maximum wait for measured convergence; flag failures in the CSV
 settle_time: 3.0         # [s] after the move, not evaluated
 measure_time: 5.0        # [s] evaluated
 return_to_start: true    # back to the hand of the start frame at the end (logged with rep -1)
-# the end: "hold" the last target (the contact as it is), or "unhook" (with return_to_start) as UNHOOK of
-# perching_task.py: back to the start frame, the hook contact off, the approach of the plan backwards
+# the end: "unhook" returns to the nominal plan, checks convergence, transfers load back to
+# the rotors and plays the approach backwards. Use finish: hold to stay supported instead.
+# A measurement/IK/logging failure also proceeds to finish. Missing feedback pauses unhook;
+# plan convergence and contact-service failures are retried until successful or hover/shutdown ends.
+# return_to_start controls only the logged hand-return trial, not whether unhook is attempted.
 finish: unhook
 unhook_wait: 1.0            # [s] held after the ramp_time of the contact switched off
+unhook_retry_interval: 1.0  # [wall s] retry while hovering; convergence/service failures do not exit
 approach_window: 2.0        # [s] of the file before the first contact: where the unhook ends
 approach_speed_scale: 0.3   # times the playback speed, the hook out of the bar
 
+# Record ~sample, ~metadata, ~target_pose and mocap point topics in rosbag.
+save_csv: false           # optional legacy CSV/YAML, e.g. for benchmark_hand_ik.py
 output_dir: ~/.ros/hand_accuracy

@@ -35,6 +35,7 @@
   <run_depend>pluginlib</run_depend>
 
   <run_depend>rospy</run_depend>
+  <run_depend>rosbag</run_depend>
   <run_depend>rosgraph</run_depend>
   <run_depend>rosnode</run_depend>
   <run_depend>smach_ros</run_depend>
