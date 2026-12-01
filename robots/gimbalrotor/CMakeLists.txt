@@ -64,6 +64,7 @@ catkin_install_python(PROGRAMS
   scripts/execution/check_pre_hook_motion.py
   scripts/execution/hanging_teleop.py
   scripts/execution/hand_accuracy_test.py
+  scripts/execution/unhook.py
   scripts/analysis/compare_hand_accuracy.py
   scripts/analysis/benchmark_perching.py
   scripts/analysis/plot_perching_experiment.py
