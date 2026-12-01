@@ -249,3 +249,121 @@ rosrun gimbalrotor validate_hand_accuracy_targets.py \
 170 点の固定胴体ワークスペースと、実際の follower による 50 Hz の経路を調べます。サーボの一次遅れ、接触の有無、開始位置 ±10 mm・ピッチ ±0.02 rad の単独条件と組み合わせ、計画開始姿勢を含みます。ロボットの凸包・回転翼の掃引円柱と、現在のバー（円柱および 0.05 m 角柱）・支柱・床を照合します。`--static-path <scenario.csv>` で独立した静力学 QP、`--audit-results <results-dir>` で遅れを含む関節経路の 10 ms ごとの幾何検査、`--unhook-path <scenario.csv>` で計画への復帰と逆アプローチの非接触部分も調べられます。フックとバーの意図した接触は除外しており、フックの接触動力学や機体の飛行応答を再現する検証ではありません。
 
 ログには、実測の手先(推定したベースリンク姿勢と関節角からの順運動学)、IK の手先、各ロータの推力指令、フック接触力、全身制御 QP の関節トルクを記録します。設定は `config/quad_with_dual_arm/hand_accuracy_test.yaml`、IK のパラメータは `hanging_teleop.yaml` のものを使います。IK は両腕の静的トルクを制約し、飽和付近では予測トルクを増やさない制約も使います。ただし接触力は各 IK 計算内で固定しており、荷重の再配分は全身制御 QP に依存します。推力を比較する前に `tau_sat` と `qp_fail` を確認してください。
+
+
+## 離陸前の back_arm モーキャプ校正（PointStamped）
+
+機体の `geometry_msgs/PoseStamped` と手先の `geometry_msgs/PointStamped` を使い、
+位置だけで校正する。手先の姿勢メッセージは不要。関節のゼロ点は推定しない。
+
+```bash
+roslaunch gimbalrotor back_arm_mocap_calibration.launch \
+  base_pose_topic:=/gimbalrotor/mocap/pose \
+  hand_point_topic:=/gimbalrotor/mocap_node/markers/id_142167/point
+```
+
+`hand_point_topic` は**現在の実機で手先の玉を表すトピック**に置き換える。
+ID は遮蔽で変わることがある。機体・手先の header は同じ world frame と有効な時刻が必要。
+`robot_description_param` の既定値は `auto`。ノードの namespace から親へ検索し、
+通常は `/gimbalrotor/robot_description`、なければ `/robot_description` を使う。
+別の場所にある場合は `robot_description_param:=/actual/path` を指定する。
+設定ファイルは `config/quad_with_dual_arm/back_arm_mocap_calibration.yaml`。
+`config:=/absolute/path/settings.yaml` と private parameter で変更できる。
+
+機体側 pose は `fc` として扱う。別原点なら既知の base marker → fc 変換を
+`base_marker_to_base.xyz / xyzw` に設定する。ここは自動推定しない。
+
+ロータ停止 (`flight_state=ARM_OFF(0)`)・サーボ操作可能な状態で、他の関節指令ノードを停止して実行する。
+back_arm_joint1..3 のみを12姿勢に動かし、静止後に約2秒ずつ同期した実測角・点を収集する。
+支持腕は保持し、完了後は開始角に戻る。
+後腕は先に、手先をベースから離した `[0.4, -1.9, -0.6] rad` 付近へ準備する。
+旧設定の最初の `[0.1, -2.2, -1.6] rad` は実機で手先とベースの干渉が報告されたため使用しない。
+新しい12姿勢は joint1=0.3〜0.45、joint2=-1.9〜-1.7、joint3=-0.6〜-0.4 rad の範囲。
+back_arm_joint1 は0.5 radを上限とし、目標指令には0.05 rad以上の余裕を残す。
+開始角・生成経路・指令・実測角が0.5 radを超えている場合は指令を出さず停止する。
+最初は `[0.4, -1.9, -0.6] rad`。速度上限は0.08 rad/s、加速度上限は0.2 rad/s²。
+URDFで仮想フレームだった手先に半径30 mmの球を追加し、
+開始姿勢・全経路・復帰・実測姿勢に20 mmの干渉余裕を要求する。
+`hand_collision_radius_m` は実物の手先・マーカーを包む半径、`collision_margin_m` は追加の余裕。
+開始姿勢が余裕不足なら、最初の指令を出す前に停止する。
+モデル形状と実物には差があるため、この判定だけで実機の非干渉を保証するものではない。
+床や後付け工具・マーカーは衝突モデルに含まれないため、`poses` を実機の余裕に合わせる。
+飛行状態変更、古いフィードバック、非静止、到達失敗では指令を停止し、成功済みファイルを保持する。
+収集失敗時には自動復帰しない。arm/takeoff/サーボトルク指令は送らない。
+
+`joint target did not settle` は、既定で全関節が目標±0.03 rad以内に連続2秒入らず、
+補間動作後8秒でタイムアウトしたことを示す。目標・実測・差は停止ログに出力する。
+サーボの残留偏差が原因なら `joint_tolerance_rad:=0.03 reach_timeout_s:=15.0` を起動引数に追加できる。
+校正には実測角を使う。収集時の実測角の静止判定（標準偏差0.005 rad）、
+モーキャプの静止判定、位置RMSE、0.5 rad上限、干渉余裕はこの変更では緩めない。
+
+
+位置モデルは `p_marker_base = FK(q_measured, Δl).translation + FK.rotation × marker_offset_tip`。
+上流2リンクの長さ補正（back_arm_joint2/3 原点のローカルx）と、手先座標での
+マーカー位置の計5パラメータを推定する。末端リンク長と取付位置は分離できない。
+4姿勢ごとに1姿勢を検証専用にし、励起不足、長さ補正上限、学習・検証の位置 RMSE > 5 mm は不採用。
+手先の姿勢誤差は評価・採否に使わない。
+
+成功すると `~/.ros/back_arm_mocap_calibration/<timestamp>/` に以下を保存する。
+
+- `result.yaml`（schema 2）：長さ補正、`tip_to_marker_xyz_m`、未使用姿勢の検証誤差、トピック名、URDFハッシュ。
+- `original_robot.urdf` と `corrected_robot.urdf`：校正時の展開済みモデルと補正モデル。
+- `samples.json`：収集時刻、実測角、機体 pose、手先の世界位置・機体相対位置。
+- `settings.yaml`：実行時設定。
+
+最新の成功結果は `~/.ros/back_arm_mocap_calibration/latest.yaml` にも保存する。
+評価や他PCへのコピーには timestamp ディレクトリ全体を使う。
+稼働中の URDF・IK は自動変更しない。点から手先の向きは計測できないので、手先の static TF は作らない。
+既知の機体 marker→base の TF のみ配信する。保存結果の再配信は `publish_only:=true`。
+旧 PoseStamped 校正の schema 1 は読み込まない。
+
+### 保存した校正で今日の rosbag を位置評価する
+
+ROS 環境を source して以下を実行する。ROS master や実機接続は不要。
+今日の既定ディレクトリは `~/bagdata/20261201_quad_dual_arm_ik/`（実行日の日付で選択）。
+
+```bash
+# bag ごとの PointStamped トピックと点数を確認
+rosrun gimbalrotor evaluate_calibrated_hand_bag.py --list
+
+# take1 の例。CALIB の timestamp を実機実行で出力されたディレクトリへ置き換える
+CALIB=~/.ros/back_arm_mocap_calibration/YYYYMMDD_HHMMSS_microseconds
+rosrun gimbalrotor evaluate_calibrated_hand_bag.py \
+  --bag ~/bagdata/20261201_quad_dual_arm_ik/20261201_quad_with_dual_arm_ik_wo_contact_1_2026-12-01-14-21-01.bag \
+  --calibration "$CALIB/result.yaml" \
+  --point-topic /gimbalrotor/mocap_node/markers/id_142167/point \
+  --out /tmp/hand_evaluation
+```
+
+take2 の採用点は `id_142314`。他の試行は実際の手先点を明示して選ぶ。
+遮蔽後の同じ物理マーカーを複数IDで記録した場合だけ `--point-topic` を複数指定できる。
+同一時刻の点重複は拒否する。IDの自動付替え、外れ値除去、点の補間は行わない。
+
+出力は `<bag名>.json`。目標ごとの3次元位置 RMSE・平均偏差・ばらつき [mm]、
+補正済み世界XYZ、採用点数、同期不成立の除外数、校正ファイルとURDFのハッシュを保存する。
+`calibrated`、同じ採用時刻での `raw_same_timestamps`、全計測点の `raw_all` を比較できる。
+`all_position` は index ≥ 0 の目標のみ、`return_position` は開始位置への復帰を別集計する。
+目標と区間は bag の `hand_accuracy_test/sample` から読み、連続する MEASURE の最初から最後までを使う。
+既定の `--sample-gap .15` 秒より長いテレメトリ欠落は区間を分割する。
+
+各点の時刻を挟む機体姿勢を SLERP、実測関節角を線形補間し、
+`p_tip_world = p_marker_world - R_world_base × R_base_tip(q_measured) × marker_offset_tip`
+で評価する。機体の並進や FK の位置を観測点に置き換えない。
+機体・各関節の前後両側が `--feedback-tolerance .05` 秒以内にある点だけ採用し、外挿しない。
+機体・関節のトピックは校正結果の値を使用し、必要なら `--base-topic` / `--joint-topic` で明示する。
+機体トピックは校正と同じ剛体原点を表す PoseStamped が必要。
+
+一点計測なので、取付補正の向きは機体モーキャプと関節FKに依存する。
+物理的な工具先端の絶対位置を保証するには工具の幾何定義も必要で、リンク長と取付位置の分離限界が残る。
+今日の bag に後から校正を適用する場合は、マーカー取付、機体剛体原点、関節ゼロ点、モデルが
+収録時と同じであることが前提。評価 bag からのオフセット再推定は行わない。
+校正ファイルのハッシュは保存モデルとの一致を検査するもので、過去の実機状態との一致を証明するものではない。
+
+```bash
+python3 test/test_mocap_hand_calibration.py -v
+python3 test/test_evaluate_calibrated_hand_bag.py -v
+python3 test/test_mocap_calibration_ros.py -v
+```
+
+最後のテストは独立ポートの ROS master と合成ハードウェアのみを使い、実機には接続しない。
+Point の収集、開始角への復帰、機体 TF の再配信、飛行状態変更時の指令停止を確認する。

@@ -65,7 +65,9 @@ catkin_install_python(PROGRAMS
   scripts/execution/hanging_teleop.py
   scripts/execution/hand_accuracy_test.py
   scripts/execution/unhook.py
+  scripts/execution/calibrate_back_arm_mocap.py
   scripts/analysis/compare_hand_accuracy.py
+  scripts/analysis/evaluate_calibrated_hand_bag.py
   scripts/analysis/compare_hand_accuracy_bags.py
   scripts/analysis/benchmark_perching.py
   scripts/analysis/benchmark_hand_ik.py
