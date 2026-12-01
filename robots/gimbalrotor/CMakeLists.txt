@@ -68,6 +68,8 @@ catkin_install_python(PROGRAMS
   scripts/analysis/compare_hand_accuracy.py
   scripts/analysis/compare_hand_accuracy_bags.py
   scripts/analysis/benchmark_perching.py
+  scripts/analysis/benchmark_hand_ik.py
+  scripts/analysis/validate_hand_accuracy_targets.py
   scripts/analysis/plot_perching_experiment.py
   scripts/simulation/make_perching_world.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
