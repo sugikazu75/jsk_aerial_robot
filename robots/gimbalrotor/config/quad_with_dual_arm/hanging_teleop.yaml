@@ -25,13 +25,16 @@ tip_lag: 0.02              # [m]
 tip_angle_lag: 0.2         # [rad]
 root_speed: 0.05           # [m/s] of the root
 root_rotation_speed: 0.2   # [rad/s] of the body pitch
-joint_speed: 0.4           # [rad/s]
+joint_speed: 0.4           # [rad/s] of the working arm
+support_joint_speed: 0.03  # [rad/s] of the supporting arm: small adjustments only
+feedback_time_constant: 0.1  # [s] smooth measured-body correction; work-servo lag is not fed back twice
+feedback_timeout: 0.25    # [s] maximum age of body, encoders and QP force/torque feedback
 
 # the limits
 joint_margin: 0.05         # [rad] inside the joint limits of the URDF
 pitch_reference: 0.0       # [rad] of the body
 max_pitch: 0.3             # [rad] from the reference
-max_effort_ratio: 0.5      # share of the URDF effort limits the rear arm joints may take (static)
+max_effort_ratio: 0.5      # share of URDF effort limits for all six arm joints (static)
 check_collision: true      # the robot against itself (not the scene)
 collision_margin: 0.01     # [m]
 
@@ -39,11 +42,21 @@ collision_margin: 0.01     # [m]
 ik_iterations: 5           # per cycle
 weight_hook: 100.0         # per m, only if the equality cannot be met
 weight_hook_angle: 10.0    # per rad
-weight_com: 10.0           # per m, the CoM below the hook (0: free)
+weight_com: 0.0            # do not pull the actual settled posture back below the nominal hook
 weight_tip: 10.0           # per m
 weight_direction: 1.0      # per rad
-weight_attitude: 1.0       # per rad, the body pitch to pitch_reference
-damping: 0.3               # per m or rad of each step
+weight_attitude: 1.0       # per rad, hold the measured initial pitch
+prefer_work_arm: true    # solve with body/support commands fixed first; release them only if needed
+step_change_damping: 3.0  # penalize per-cycle command-increment changes (smooth direction reversals)
+body_damping: 3.0         # root translation/pitch step penalty: prefer the working arm
+support_damping: 3.0      # supporting-arm step penalty
+support_joint_range: 0.1  # [rad] maximum excursion of each support joint from its initial posture
+weight_support_posture: 1.0  # prefer the initial support posture over accumulating slow changes
+torque_saturation_ratio: 0.9  # at >=90% of the effective torque limit: no signed torque increase (all six arm joints)
+# Effective arm-joint limits are min(max_effort_ratio * URDF effort, live QP limits).
+# Torque prediction freezes the measured QP contact force during each IK solve; the whole-body
+# allocator must continue enforcing its limits as the force changes. Raw servo load is not Nm.
+damping: 1.5               # working-arm velocity damping; balances the increment-change penalty
 max_tip_error: 0.05        # [m] the error of the hand is clipped to this in its residual
 
 # the joystick (<ns>/joy, raw sensor_msgs/Joy indices; PS4 as in perching_task.yaml): while the enable

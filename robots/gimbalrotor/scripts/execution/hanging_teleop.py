@@ -264,7 +264,7 @@ def unhook(follower, robot_ns, p, start_tip, start_angle, timer):
             return False
         if not follower.step(start_tip, start_angle):
             return False
-        if follower.reached(start_tip, start_angle) and np.linalg.norm(follower.f.tip - start_tip) < 2e-3:
+        if follower.reached(start_tip, start_angle) and np.linalg.norm(follower.feedback["tip"] - start_tip) < 2e-3:
             settled = settled or rospy.get_time()
             if rospy.get_time() - settled > 1.0:
                 break
@@ -272,7 +272,9 @@ def unhook(follower, robot_ns, p, start_tip, start_angle, timer):
     ramp = float(rospy.get_param("%s/controller/whole_body/contacts/%s/ramp_time" % (robot_ns, p["hook_contact"]), 2.0))
     switch_contact(robot_ns, p["hook_contact"], False)
     wait = ramp + float(p["unhook_wait"])
-    rospy.loginfo("unhook: contact %s off, holding %.1f s while the load moves back onto the rotors", p["hook_contact"], wait)
+    rospy.loginfo(
+        "unhook: contact %s off, holding %.1f s while the load moves back onto the rotors", p["hook_contact"], wait
+    )
     end = rospy.get_time() + wait
     while not rospy.is_shutdown() and rospy.get_time() < end:
         if not follower.step(start_tip, start_angle):
@@ -309,7 +311,8 @@ def main():
     robot = GimbalrotorInterface(robot_ns=robot_ns, joint_group=p["joint_group"])
     try:
         follower = HangingFollower(robot, p)
-    except rospy.ROSInterruptException:
+    except (rospy.ROSInterruptException, RuntimeError) as error:
+        rospy.logerr("cannot start hanging teleoperation: %s", error)
         return
     ik, f = follower.ik, follower.f
     if p["activate_hook"]:
@@ -364,8 +367,12 @@ def main():
             joy_active = True
         elif joy_active:
             # the input stopped: the target is where the hand is now
-            target.set(follower.f.tip, follower.f.tip_angle)
-            follower.hold_hand()
+            try:
+                follower.hold_hand()
+            except RuntimeError as error:
+                rospy.logerr("IK stopped: %s", error)
+                break
+            target.set(follower.tip, follower.angle)
             joy_active = False
         goal, goal_angle = target.get()
         if not follower.step(goal, goal_angle):
