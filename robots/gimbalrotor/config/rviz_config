@@ -592,7 +592,7 @@ Visualization Manager:
       Name: PointStamped
       Queue Size: 10
       Radius: 0.019999999552965164
-      Topic: /gimbalrotor/mocap_node/markers/id_142167/point
+      Topic: /gimbalrotor/mocap_node/markers/id_143606/point
       Unreliable: false
       Value: true
     - Alpha: 1
@@ -639,7 +639,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 1.6070804595947266
+      Distance: 2.989882469177246
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -647,17 +647,17 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: -0.9009451270103455
-        Y: -0.07645004242658615
-        Z: 0.11703682690858841
+        X: -0.11866555362939835
+        Y: 0.2916308045387268
+        Z: 0.37432220578193665
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.4053970277309418
+      Pitch: 0.21039780974388123
       Target Frame: <Fixed Frame>
-      Yaw: 4.713591575622559
+      Yaw: 4.418588161468506
     Saved: ~
 Window Geometry:
   Displays:
