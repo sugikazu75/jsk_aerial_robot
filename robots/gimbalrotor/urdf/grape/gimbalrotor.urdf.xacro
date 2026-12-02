@@ -80,7 +80,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="package://gimbalrotor/urdf/grape/meshes/main_body.stl"/>
+        <mesh filename="package://gimbalrotor/urdf/grape/meshes/visual/main_body.dae"/>
       </geometry>
       <material name="__unnamed_material_1"/>
       <origin xyz="0.0 0.0 0.0" rpy="0.0 -0.0 0.0"/>
@@ -89,9 +89,9 @@
       <geometry>
         <!-- <mesh filename="package://gimbalrotor/urdf/grape/meshes/main_body.stl"/> -->
         <!-- <box size="0.25 0.25 0.035"/> -->
-	<box size="0.5 0.5 0.035"/>
+	<box size="0.5 0.5 0.3295"/>
       </geometry>
-      <origin xyz="0.0 0.0 0.0" rpy="0.0 -0.0 0.0"/>
+      <origin xyz="0.0 0.0 -0.14725" rpy="0.0 -0.0 0.0"/>
     </collision>
   </link>
 
@@ -99,7 +99,7 @@
     <xacro:gimbal_module_inertial/>
     <visual>
       <geometry>
-        <mesh filename="package://gimbalrotor/urdf/grape/meshes/gimbal1_link.stl"/>
+        <mesh filename="package://gimbalrotor/urdf/grape/meshes/visual/gimbal_link.dae"/>
       </geometry>
       <material name="__unnamed_material_2"/>
       <origin xyz="0.0 0.0 0.0" rpy="0.0 -0.0 0.0"/>
@@ -115,7 +115,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="package://gimbalrotor/urdf/grape/meshes/thrust1.stl"/>
+        <mesh filename="package://gimbalrotor/urdf/grape/meshes/visual/thrust1.dae"/>
       </geometry>
       <material name="__unnamed_material_3"/>
       <origin xyz="0.0 0.0 0.0" rpy="0.0 -0.0 0.0"/>
@@ -126,7 +126,7 @@
     <xacro:gimbal_module_inertial/>
     <visual>
       <geometry>
-        <mesh filename="package://gimbalrotor/urdf/grape/meshes/gimbal2_link.stl"/>
+        <mesh filename="package://gimbalrotor/urdf/grape/meshes/visual/gimbal_link.dae"/>
       </geometry>
       <material name="__unnamed_material_4"/>
       <origin xyz="0.0 0.0 0.0" rpy="0.0 -0.0 0.0"/>
@@ -142,7 +142,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="package://gimbalrotor/urdf/grape/meshes/thrust2.stl"/>
+        <mesh filename="package://gimbalrotor/urdf/grape/meshes/visual/thrust2.dae"/>
       </geometry>
       <material name="__unnamed_material_5"/>
       <origin xyz="0.0 0.0 0.0" rpy="0.0 -0.0 0.0"/>
@@ -153,7 +153,7 @@
     <xacro:gimbal_module_inertial/>
     <visual>
       <geometry>
-        <mesh filename="package://gimbalrotor/urdf/grape/meshes/gimbal3_link.stl"/>
+        <mesh filename="package://gimbalrotor/urdf/grape/meshes/visual/gimbal_link.dae"/>
       </geometry>
       <material name="__unnamed_material_6"/>
       <origin xyz="0.0 0.0 0.0" rpy="0.0 -0.0 0.0"/>
@@ -169,7 +169,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="package://gimbalrotor/urdf/grape/meshes/thrust3.stl"/>
+        <mesh filename="package://gimbalrotor/urdf/grape/meshes/visual/thrust3.dae"/>
       </geometry>
       <material name="__unnamed_material_7"/>
       <origin xyz="0.0 0.0 0.0" rpy="0.0 -0.0 0.0"/>
@@ -180,7 +180,7 @@
     <xacro:gimbal_module_inertial/>
     <visual>
       <geometry>
-        <mesh filename="package://gimbalrotor/urdf/grape/meshes/gimbal4_link.stl"/>
+        <mesh filename="package://gimbalrotor/urdf/grape/meshes/visual/gimbal_link.dae"/>
       </geometry>
       <material name="__unnamed_material_8"/>
       <origin xyz="0.0 0.0 0.0" rpy="0.0 -0.0 0.0"/>
@@ -196,7 +196,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="package://gimbalrotor/urdf/grape/meshes/thrust4.stl"/>
+        <mesh filename="package://gimbalrotor/urdf/grape/meshes/visual/thrust4.dae"/>
       </geometry>
       <material name="__unnamed_material_9"/>
       <origin xyz="0.0 0.0 0.0" rpy="0.0 -0.0 0.0"/>
