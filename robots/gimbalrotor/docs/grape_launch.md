@@ -15,6 +15,7 @@ rospack find gimbalrotor
 | `grape` | `3DoF_arm` | yaw、pitch、グリッパ駆動 |
 | `grape` | `5DoF_arm` | 5軸アーム |
 | `quad2` | `default` | Quad2 |
+| `quad_with_dual_arm` | `default` | 既存の双腕機（前腕フック付き） |
 
 `bringup.launch` は `robots/<airframe>/` から実機用または Gazebo 用のモデルを読み込み、`config/<airframe>/<variant>/` からサーボ・制御設定を読む。
 
@@ -64,3 +65,21 @@ rosrun gimbalrotor gimbal_motion_test.py _test_times:=1
 rosrun gimbalrotor gimbal_return_to_zero.py
 rosrun gimbalrotor rosbag_record.sh grape_test
 ```
+
+## 双腕機と variant の追加
+
+既存の双腕機は `variant` を省略すると `default` で起動する。
+
+```bash
+roslaunch gimbalrotor bringup.launch airframe:=quad_with_dual_arm
+```
+
+モータ設定は `config/<airframe>/MotorInfo.yaml`、サーボ・飛行制御設定は
+`config/<airframe>/<variant>/` に置く。`motor_info:=<path>` でモータ設定を上書きできる。
+新しい双腕機の構成を追加するときは、`default/` を元に新しい variant の設定を作り、
+`robots/quad_with_dual_arm/gimbalrotor.urdf.xacro` で `variant` に応じたモデルを選択する。
+`bringup.launch` は実機・Gazebo ともモデルに `variant` を渡す。
+グリッパ搭載モデルとその設定は、実機仕様が確定した段階で追加する。
+
+`develop/grape_rebase` は機体モデルと飛行に必要な機能を持つ。
+パーチングの動作生成、全身制御、実験用スクリプトは `develop/dual_arm_perching` に置く。
