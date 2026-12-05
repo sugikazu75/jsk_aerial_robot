@@ -1,0 +1,53 @@
+# Separate mocap rigid bodies, relative or absolute topic names accepted.
+base_pose_topic: mocap/pose
+hand_point_topic: /gimbalrotor/mocap_node/markers/id_142167/point
+joint_states_topic: joint_states
+joint_command_topic: arm_joints_ctrl
+flight_state_topic: flight_state
+# Search the node namespace and its parents, matching bringup.launch.
+robot_description_param: auto
+base_frame: fc
+hand_frame: back_arm_end_effector
+# Known base-marker -> fc transform; identity only if mocap already reports fc.
+base_marker_to_base:
+  xyz: [0.0, 0.0, 0.0]
+  xyzw: [0.0, 0.0, 0.0, 1.0]
+length_bound_m: 0.02
+position_sigma_m: 0.001
+max_position_rmse_m: 0.005
+# Keep the tip extended away from the base; never use the old folded pose.
+# Prepare the back arm near [0.4, -1.9, -0.6] rad with physical clearance first.
+# Virtual tip has no URDF collision: include a configurable hand/marker envelope.
+hand_collision_radius_m: 0.03
+collision_margin_m: 0.02
+# back_arm_joint1 commands stay at or below 0.45 rad, below the hard 0.5 rad guard.
+# rad, back_arm_joint1/2/3. All paths, including return, require the margin.
+poses:
+  - [0.4, -1.9, -0.6]
+  - [0.4, -1.9, -0.4]
+  - [0.4, -1.7, -0.4]
+  - [0.4, -1.7, -0.6]
+  - [0.3, -1.7, -0.6]
+  - [0.3, -1.7, -0.4]
+  - [0.3, -1.9, -0.4]
+  - [0.3, -1.9, -0.6]
+  - [0.45, -1.9, -0.6]
+  - [0.45, -1.9, -0.4]
+  - [0.45, -1.7, -0.4]
+  - [0.45, -1.7, -0.6]
+motion_rate_hz: 50.0
+max_joint_speed_rad_s: 0.08
+max_joint_acceleration_rad_s2: 0.2
+joint_tolerance_rad: 0.03
+joint_settle_std_rad: 0.005
+settle_time_s: 2.0
+reach_timeout_s: 8.0
+sample_time_s: 2.0
+sample_timeout_s: 15.0
+minimum_samples: 20
+max_window_position_std_m: 0.002
+feedback_timeout_s: 0.25
+mocap_sync_tolerance_s: 0.02
+joint_sync_tolerance_s: 0.05
+future_tolerance_s: 0.02
+output_dir: ~/.ros/back_arm_mocap_calibration

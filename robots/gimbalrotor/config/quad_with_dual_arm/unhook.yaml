@@ -1,0 +1,29 @@
+# Standalone exit: rosrun gimbalrotor unhook.py __ns:=gimbalrotor
+# No takeoff or landing is commanded. Run while hovering, with the hook on the bar.
+trajectory_file: package://gimbalrotor/config/quad_with_dual_arm/trajectories/perching_motion_optimized.json
+start_frame: hook
+contact: true
+hook_contact: hook_bar
+joint_group: arm_joints
+rate: 50.0
+feedback_timeout: 0.25
+
+# Request ROS shutdown of these motion scripts in the SAME namespace before takeover.
+# The flight controller, estimator, navigator, servo bridge and joystick remain running.
+stop_motion_nodes: [hand_accuracy_test, hanging_teleop, perching_task, follow_trajectory, check_pre_hook_motion]
+stop_poll_interval: 0.1  # [wall s]; wait until command publishers have unregistered
+
+# Return commands are limited at these rates; fresh pose/joints must confirm convergence
+# before the contact can be released. Failure waits/retries while still hovering.
+root_speed: 0.05
+root_rotation_speed: 0.2
+joint_speed: 0.4
+support_joint_speed: 0.03
+converge_pos: 0.05
+converge_vel: 0.05
+converge_joint: 0.05
+converge_timeout: 15.0   # [wall s] per attempt, not a limit on the number of attempts
+unhook_retry_interval: 1.0
+unhook_wait: 1.0        # [ROS s] in addition to the contact's ramp_time
+approach_window: 2.0    # [s of plan] before its first contact
+approach_speed_scale: 0.3

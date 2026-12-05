@@ -1,0 +1,26 @@
+<launch>
+  <arg name="robot_ns" default="gimbalrotor"/>
+  <arg name="base_pose_topic" default="mocap/pose"/>
+  <arg name="hand_point_topic" default="/gimbalrotor/mocap_node/markers/id_142167/point"/>
+  <arg name="robot_description_param" default="auto"/>
+  <arg name="config" default="$(find gimbalrotor)/config/quad_with_dual_arm/back_arm_mocap_calibration.yaml"/>
+  <!-- Empty leaves the selected YAML setting unchanged. -->
+  <arg name="joint_tolerance_rad" default=""/>
+  <arg name="reach_timeout_s" default=""/>
+  <arg name="publish_only" default="false"/>
+  <arg name="result_file" default="$(env HOME)/.ros/back_arm_mocap_calibration/latest.yaml"/>
+
+  <group ns="$(arg robot_ns)">
+    <node pkg="gimbalrotor" type="calibrate_back_arm_mocap.py" name="calibrate_back_arm_mocap" output="screen">
+      <param name="config" value="$(arg config)"/>
+      <param name="base_pose_topic" value="$(arg base_pose_topic)"/>
+      <param name="hand_point_topic" value="$(arg hand_point_topic)"/>
+      <param name="robot_description_param" value="$(arg robot_description_param)"/>
+      <param if="$(eval arg('joint_tolerance_rad') != '')" name="joint_tolerance_rad" type="double" value="$(arg joint_tolerance_rad)"/>
+      <param if="$(eval arg('reach_timeout_s') != '')" name="reach_timeout_s" type="double" value="$(arg reach_timeout_s)"/>
+      <param name="publish_only" value="$(arg publish_only)"/>
+      <param name="result_file" value="$(arg result_file)"/>
+    </node>
+  </group>
+
+</launch>
