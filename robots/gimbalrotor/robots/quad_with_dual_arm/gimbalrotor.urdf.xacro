@@ -2,6 +2,8 @@
 <robot
     xmlns:xacro="http://www.ros.org/wiki/xacro" name="gimbalrotor" >
 
+  <xacro:arg name="variant" default="default"/>
+
   <!-- real machine: exported from SolidWorks (meshes in meshes/20261117_v1) -->
   <xacro:include filename="$(find gimbalrotor)/urdf/quad_with_dual_arm/gimbalrotor.xacro" />
 
