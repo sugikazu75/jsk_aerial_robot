@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """RobotInterface of aerial_robot_base for gimbalrotor.
 
-  * The servos of gimbalrotor are in groups (config/<airframe>/Servo.yaml): servo_bridge takes the
+  * The servos of gimbalrotor are in groups (config/<airframe>/<variant>/Servo.yaml): servo_bridge takes the
     targets of a group on <group>_ctrl, not joints_ctrl. The joints of the arms are the group
     "arm_joints"; the gimbals ("gimbals") are driven by the flight controller and are not sent.
   * The body attitude goes as a quaternion to <ns>/final_target_baselink_rot (geometry_msgs/

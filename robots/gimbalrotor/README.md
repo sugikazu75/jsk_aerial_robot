@@ -1,5 +1,7 @@
 # gimbalrotor
 
+The existing dual-arm robot uses `variant:=default` when launched with `airframe:=quad_with_dual_arm`. Servo, flight control, whole-body control and airframe navigation settings live in `config/quad_with_dual_arm/default/`; motor settings live in `config/quad_with_dual_arm/MotorInfo.yaml`. Motion planning, experiment settings and trajectories retain their existing paths. `develop/grape_rebase` provides the flight baseline; `develop/dual_arm_perching` merges it and adds task-specific behavior.
+
 [日本語](README.ja.md)
 
 Multirotors whose rotors are tilted by gimbals. The airframes are in `robots/<airframe>/`; this page
@@ -146,7 +148,7 @@ approach, operator checks, and contact switching belong to `perching_task.py`, w
 `bringup.launch whole_body:=true` replaces the allocation of the gimbalrotor controller: the wrench of
 the CoG and attitude PIDs is shared between the rotors and the active contacts by a QP of the
 whole-body statics (friction cones, joint torque limits, a least lift per rotor); while a contact
-carries load, the PIDs hold their integral. Parameters: `config/quad_with_dual_arm/GimbalrotorWholeBodyControl(_sim).yaml`
+carries load, the PIDs hold their integral. Parameters: `config/quad_with_dual_arm/default/GimbalrotorWholeBodyControl(_sim).yaml`
 (`controller/whole_body`, with the contacts). A contact is switched by
 
 ```bash

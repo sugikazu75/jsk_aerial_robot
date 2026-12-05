@@ -2,6 +2,8 @@
 <robot
     xmlns:xacro="http://www.ros.org/wiki/xacro" name="gimbalrotor" >
 
+  <xacro:arg name="variant" default="default"/>
+
   <!-- body: the model for the control by default; display.launch gives the colored one
        (urdf/quad_with_dual_arm/gimbalrotor_color.xacro, with the same links and joints) for figures -->
   <xacro:arg name="body" default="$(find gimbalrotor)/urdf/quad_with_dual_arm/gimbalrotor.xacro"/>

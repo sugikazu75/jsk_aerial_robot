@@ -1,5 +1,7 @@
 # gimbalrotor
 
+既存の双腕機は `airframe:=quad_with_dual_arm` で `variant:=default` を使用します。サーボ・飛行制御・全身制御・ナビゲーションの機体別設定は `config/quad_with_dual_arm/default/`、モータ設定は `config/quad_with_dual_arm/MotorInfo.yaml` にあります。動作生成や実験の設定と軌道は従来のパスを使用します。飛行機能は `develop/grape_rebase`、動作固有の機能はそれをマージした `develop/dual_arm_perching` で管理します。
+
 [English](README.md)
 
 ロータをジンバルで傾けられるマルチロータです。機体は `robots/<airframe>/` にあります。このページでは `quad_with_dual_arm`(ジンバル付きロータ 4 つ、3 自由度のピッチアーム 2 本、前アームにフックモジュール)と、そのぶら下がり止まり(perching)動作を扱います。
@@ -96,7 +98,7 @@ TAKEOFF → GO_TO_START → FLIGHT → HOOK → JUDGE_HOOK ─OK→ AFTER_HOOK �
 
 ### 全身制御器(接触を考慮)
 
-`bringup.launch whole_body:=true` で起動すると、gimbalrotor の制御器の配分を置き換えます。重心と姿勢の PID が求めるレンチを、全身の静力学の QP(摩擦円錐、関節トルクの上限、各ロータの最低揚力)で、ロータと有効な接触に配分します。接触が荷重を受けている間は、PID の積分を止めます。パラメータは `config/quad_with_dual_arm/GimbalrotorWholeBodyControl(_sim).yaml` の `controller/whole_body` にあり、接触の定義もここに書きます。接触は次のように切り替えます。
+`bringup.launch whole_body:=true` で起動すると、gimbalrotor の制御器の配分を置き換えます。重心と姿勢の PID が求めるレンチを、全身の静力学の QP(摩擦円錐、関節トルクの上限、各ロータの最低揚力)で、ロータと有効な接触に配分します。接触が荷重を受けている間は、PID の積分を止めます。パラメータは `config/quad_with_dual_arm/default/GimbalrotorWholeBodyControl(_sim).yaml` の `controller/whole_body` にあり、接触の定義もここに書きます。接触は次のように切り替えます。
 
 ```bash
 rosservice call /gimbalrotor/whole_body/contacts/hook_bar/activate true
