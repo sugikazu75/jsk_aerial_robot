@@ -26,8 +26,8 @@ public:
   void update() override;
   bool isInflightState() override;
 
-  // landing: first the body level (the yaw kept) and the joints to landing_joint_angles, holding the
-  // height, then the descent (as DragonNavigator)
+  // landing: first the body level (the yaw kept) and the joints of landing_joint_names back to their
+  // angles at the arm-on before the takeoff, holding the height, then the descent (as DragonNavigator)
   static constexpr uint8_t PRE_LAND_STATE = 0x20;
 
 private:
@@ -44,6 +44,7 @@ private:
 
   void reset() override;
   void landingProcess();
+  void recordLandingJoints();
 
   /* target baselink rotation */
   double prev_rotation_stamp_;
@@ -57,7 +58,8 @@ private:
   /* landing */
   bool level_flag_ = false;
   ros::Publisher landing_joint_pub_;
-  sensor_msgs::JointState landing_joint_msg_;  // names and angles of navigation/landing_joint_*
+  std::vector<std::string> landing_joint_names_;  // navigation/landing_joint_names
+  sensor_msgs::JointState landing_joint_msg_;  // the angles at the arm-on (empty: not recorded)
   double landing_joint_stamp_ = 0;
   double landing_joint_tolerance_;
 };

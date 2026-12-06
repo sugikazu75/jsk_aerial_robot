@@ -27,19 +27,11 @@ void GimbalrotorNavigator::initialize(ros::NodeHandle nh, ros::NodeHandle nhp,
       nh_.subscribe("final_target_baselink_rpy", 1, &GimbalrotorNavigator::targetBaselinkRPYCallback, this);
   prev_rotation_stamp_ = ros::Time::now().toSec();
 
-  // the joints at landing (none: only the body levelled)
+  // the joints back to their angles at the arm-on at landing (none: only the body levelled)
   ros::NodeHandle navi_nh(nh_, "navigation");
-  std::vector<std::string> names;
-  std::vector<double> angles;
-  navi_nh.param("landing_joint_names", names, std::vector<std::string>{});
-  navi_nh.param("landing_joint_angles", angles, std::vector<double>{});
-  if (names.size() != angles.size())
-    ROS_ERROR("[Navigation] landing_joint_names and landing_joint_angles differ in size: the joints not moved");
-  else
-  {
-    landing_joint_msg_.name = names;
-    landing_joint_msg_.position = angles;
-  }
+  navi_nh.param("landing_joint_names", landing_joint_names_, std::vector<std::string>{});
+  if (navi_nh.hasParam("landing_joint_angles"))
+    ROS_WARN("[Navigation] landing_joint_angles is ignored: the joints go back to their angles at the arm-on");
   std::string topic;
   navi_nh.param("landing_joint_topic", topic, std::string("joints_ctrl"));
   navi_nh.param("landing_joint_tolerance", landing_joint_tolerance_, 0.085);
@@ -49,6 +41,7 @@ void GimbalrotorNavigator::initialize(ros::NodeHandle nh, ros::NodeHandle nhp,
 void GimbalrotorNavigator::update()
 {
   BaseNavigator::update();
+  recordLandingJoints();
   landingProcess();
   baselinkRotationProcess();
 }
@@ -56,6 +49,35 @@ void GimbalrotorNavigator::update()
 bool GimbalrotorNavigator::isInflightState()
 {
   return BaseNavigator::isInflightState() || getNaviState() == PRE_LAND_STATE;
+}
+
+void GimbalrotorNavigator::recordLandingJoints()
+{
+  // once per flight, on the ground at the arm-on (or the takeoff); cleared by reset()
+  if (landing_joint_names_.empty() || !landing_joint_msg_.name.empty() ||
+      (getNaviState() != ARM_ON_STATE && getNaviState() != TAKEOFF_STATE))
+    return;
+
+  const auto joints = robot_model_->kdlJointToMsg(robot_model_->getJointPositions());
+  sensor_msgs::JointState msg;
+  for (const auto& name : landing_joint_names_)
+  {
+    const auto it = std::find(joints.name.begin(), joints.name.end(), name);
+    if (it == joints.name.end())
+    {
+      ROS_ERROR("[Navigation] landing joint %s not in the model: the joints not moved at landing", name.c_str());
+      landing_joint_names_.clear();
+      return;
+    }
+    msg.name.push_back(name);
+    msg.position.push_back(joints.position[it - joints.name.begin()]);
+  }
+  landing_joint_msg_ = msg;
+
+  std::stringstream ss;
+  for (size_t i = 0; i < msg.name.size(); i++)
+    ss << " " << msg.name[i] << ": " << msg.position[i];
+  ROS_INFO_STREAM("[Navigation] the joint angles of landing (at the arm-on):" << ss.str());
 }
 
 void GimbalrotorNavigator::landingProcess()
@@ -75,7 +97,9 @@ void GimbalrotorNavigator::landingProcess()
       setTargetPosZ(estimator_->getState(State::Z_COG, estimate_mode_)[0]);
       setTargetVelZ(0);
       land_height_ = 0;  // updated again in the land state after this (see DragonNavigator)
-      ROS_INFO("[Navigation] pre-land state: the body level and the joints to the landing angles");
+      if (landing_joint_msg_.name.empty() && !landing_joint_names_.empty())
+        ROS_WARN("[Navigation] the joint angles at the arm-on not recorded: the joints not moved at landing");
+      ROS_INFO("[Navigation] pre-land state: the body level and the joints to the angles at the arm-on");
     }
     landing_joint_stamp_ = 0;  // sent at once
     level_flag_ = true;
@@ -84,7 +108,7 @@ void GimbalrotorNavigator::landingProcess()
   if (getNaviState() != PRE_LAND_STATE)
     return;
 
-  // the joint angles of landing, again every 2 s against a lost message
+  // the joint angles at the arm-on, again every 2 s against a lost message
   bool ready = true;
   if (!landing_joint_msg_.name.empty())
   {
@@ -110,7 +134,7 @@ void GimbalrotorNavigator::landingProcess()
 
   if (ready)
   {
-    ROS_INFO("[Navigation] level, the joints at the landing angles: back to the land state");
+    ROS_INFO("[Navigation] level, the joints at the angles of the arm-on: back to the land state");
     setNaviState(LAND_STATE);
     setTeleopFlag(true);
   }
@@ -120,6 +144,7 @@ void GimbalrotorNavigator::reset()
 {
   BaseNavigator::reset();
   level_flag_ = false;
+  landing_joint_msg_ = sensor_msgs::JointState();  // recorded again at the next arm-on
 
   // reset SO3
   eq_cog_world_ = false;
