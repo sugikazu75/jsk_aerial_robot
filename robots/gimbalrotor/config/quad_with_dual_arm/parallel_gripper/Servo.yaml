@@ -81,12 +81,13 @@ servo_controller:
       simulation: {init_value: -0.85}
 
   # variant parallel_gripper: the screw-drive parallel gripper on the back arm. The opening of each
-  # finger [m] (0: closed, 0.0425: 85 mm in total); only back_arm_gripper_joint1 is driven, joint2
-  # mimics it. TODO: id, angle_sgn, angle_scale ([m] per count) and zero_point_offset of the real servo
+  # finger [m] (0: closed, 0.045: 90 mm in total); only back_arm_gripper_joint1 is driven, joint2
+  # mimics it. Real servo: 2047 closed, 6100 the fingers 90 mm apart (0.045 m each), so
+  # angle_scale = 0.045 / (6100 - 2047) [m per count]. TODO: id
   gripper:
     angle_sgn: 1
-    angle_scale: 0.00001
-    zero_point_offset: 0
+    angle_scale: 0.000011103
+    zero_point_offset: 2047
 
     simulation:
       pid: {p: 2000.0, i: 0.0, d: 50.0}

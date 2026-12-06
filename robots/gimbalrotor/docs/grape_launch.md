@@ -80,12 +80,12 @@ roslaunch gimbalrotor bringup.launch airframe:=quad_with_dual_arm
 `robots/quad_with_dual_arm/gimbalrotor.urdf.xacro` で `variant` に応じたモデルを選択する。
 `bringup.launch` は実機・Gazebo ともモデルに `variant` を渡す。
 `variant:=parallel_gripper` は後腕の手先にスクリュー駆動の平行グリッパを付けたモデル（前腕はフックのまま）。
-指は `back_arm_gripper_joint1/2`（各指の開き量 [m]、0 で閉、0.0425 で全開 85 mm）。駆動するのは joint1 のみで、
+指は `back_arm_gripper_joint1/2`（各指の開き量 [m]、0 で閉、0.045 で全開 90 mm）。駆動するのは joint1 のみで、
 joint2 は URDF の mimic（MuJoCo では等式拘束）で追従する。指令はサーボグループ `gripper` に送る。
 
 ```bash
 roslaunch gimbalrotor bringup.launch airframe:=quad_with_dual_arm variant:=parallel_gripper rm:=false sim:=true mujoco:=true
-rostopic pub -1 /gimbalrotor/gripper_ctrl sensor_msgs/JointState "{name: [back_arm_gripper_joint1], position: [0.0425]}"
+rostopic pub -1 /gimbalrotor/gripper_ctrl sensor_msgs/JointState "{name: [back_arm_gripper_joint1], position: [0.045]}"
 ```
 
 MuJoCo モデルは `config/mujoco_model.yaml` から `mujoco/<airframe>_<variant>/` に生成する（`default` は `mujoco/<airframe>/`）。
