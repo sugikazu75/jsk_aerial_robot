@@ -79,7 +79,17 @@ roslaunch gimbalrotor bringup.launch airframe:=quad_with_dual_arm
 新しい双腕機の構成を追加するときは、`default/` を元に新しい variant の設定を作り、
 `robots/quad_with_dual_arm/gimbalrotor.urdf.xacro` で `variant` に応じたモデルを選択する。
 `bringup.launch` は実機・Gazebo ともモデルに `variant` を渡す。
-グリッパ搭載モデルとその設定は、実機仕様が確定した段階で追加する。
+`variant:=parallel_gripper` は後腕の手先にスクリュー駆動の平行グリッパを付けたモデル（前腕はフックのまま）。
+指は `back_arm_gripper_joint1/2`（各指の開き量 [m]、0 で閉、0.0425 で全開 85 mm）。駆動するのは joint1 のみで、
+joint2 は URDF の mimic（MuJoCo では等式拘束）で追従する。指令はサーボグループ `gripper` に送る。
+
+```bash
+roslaunch gimbalrotor bringup.launch airframe:=quad_with_dual_arm variant:=parallel_gripper rm:=false sim:=true mujoco:=true
+rostopic pub -1 /gimbalrotor/gripper_ctrl sensor_msgs/JointState "{name: [back_arm_gripper_joint1], position: [0.0425]}"
+```
+
+MuJoCo モデルは `config/mujoco_model.yaml` から `mujoco/<airframe>_<variant>/` に生成する（`default` は `mujoco/<airframe>/`）。
+実機のグリッパサーボの ID・`angle_scale` などは `config/quad_with_dual_arm/parallel_gripper/Servo.yaml` で仮の値なので、実機で合わせる。
 
 `develop/grape_rebase` は機体モデルと飛行に必要な機能を持つ。
 パーチングの動作生成、全身制御、実験用スクリプトは `develop/dual_arm_perching` に置く。

@@ -22,7 +22,8 @@
   <arg name="whole_body" default="False" />
   <arg name="control_config" value="$(eval 'GimbalrotorWholeBodyControl' if arg('whole_body') else 'GimbalrotorControl')" />
   <!-- a world of worlds/ (<name>.xml with the robot and the scene, <name>.yaml its initial state);
-       empty: the robot alone (mujoco/<airframe>/robot.xml) -->
+       empty: the robot alone (mujoco/<airframe>/robot.xml). For variant other than default:
+       worlds/<mujoco_world>_<variant>.xml, mujoco/<airframe>_<variant>/robot.xml -->
   <arg name="mujoco_world" default="" />
   <arg name="config_dir" default="$(find gimbalrotor)/config"/>
   <arg name="robot_id" default="" />
@@ -32,6 +33,8 @@
   <arg name="environment_config" default="$(find gimbalrotor)/config/quad_with_dual_arm/perching_motion.yaml" />
   <arg name="variant" default="default" />
   <arg name="motor_info" default="$(arg config_dir)/$(arg airframe)/MotorInfo.yaml" />
+  <arg name="mujoco_world_name" value="$(eval arg('mujoco_world') + ('' if arg('variant') == 'default' else '_' + arg('variant')))" />
+  <arg name="mujoco_robot" value="$(eval find('gimbalrotor') + '/mujoco/' + arg('airframe') + ('' if arg('variant') == 'default' else '_' + arg('variant')) + '/robot.xml')" />
 
   ###########  Parameters  ###########
   <group ns="$(arg robot_ns)">
@@ -133,9 +136,9 @@
   <include file="$(find aerial_robot_simulation)/launch/mujoco.launch" if="$(eval arg('simulation') and not arg('real_machine') and arg('mujoco'))" >
     <arg name="robot_ns" value="$(arg robot_ns)" />
     <arg name="headless" value="$(arg headless)"/>
-    <arg name="mujoco_model" value="$(find gimbalrotor)/mujoco/$(arg airframe)/robot.xml" if="$(eval arg('mujoco_world') == '')"/>
-    <arg name="mujoco_model" value="$(find gimbalrotor)/worlds/$(arg mujoco_world).xml" unless="$(eval arg('mujoco_world') == '')"/>
-    <arg name="initial_joint_states" value="$(find gimbalrotor)/worlds/$(arg mujoco_world).yaml" unless="$(eval arg('mujoco_world') == '')"/>
+    <arg name="mujoco_model" value="$(arg mujoco_robot)" if="$(eval arg('mujoco_world') == '')"/>
+    <arg name="mujoco_model" value="$(find gimbalrotor)/worlds/$(arg mujoco_world_name).xml" unless="$(eval arg('mujoco_world') == '')"/>
+    <arg name="initial_joint_states" value="$(find gimbalrotor)/worlds/$(arg mujoco_world_name).yaml" unless="$(eval arg('mujoco_world') == '')"/>
   </include>
 
 </launch>

@@ -12,10 +12,12 @@
   <!-- the post of the bar drawn (both, left: +y of the task frame, right: -y). The task frame is turned by
        pi, so with the back arm on the right of the view (looking along world +y) the left one is in front -->
   <arg name="posts" default="right" />
+  <!-- the model variant: default or parallel_gripper (the gripper on the back arm) -->
+  <arg name="variant" default="default" />
 
   <param
     name="robot_description"
-    command="$(find xacro)/xacro '$(find gimbalrotor)/robots/quad_with_dual_arm/gimbalrotor.urdf.xacro' body:='$(find gimbalrotor)/urdf/quad_with_dual_arm/gimbalrotor_color.xacro' hook_visual:=mesh" />
+    command="$(find xacro)/xacro '$(find gimbalrotor)/robots/quad_with_dual_arm/gimbalrotor.urdf.xacro' body:='$(find gimbalrotor)/urdf/quad_with_dual_arm/gimbalrotor_color.xacro' hook_visual:=mesh variant:=$(arg variant)" />
   <node
     name="joint_state_publisher_gui"
     pkg="joint_state_publisher_gui"

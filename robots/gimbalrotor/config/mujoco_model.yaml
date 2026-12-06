@@ -2,8 +2,12 @@ package:
   ["gimbalrotor"]
 
 gimbalrotor:
-  input: ["robots/quad_with_dual_arm/gimbalrotor.urdf.xacro"]
-  filename: ["quad_with_dual_arm"]
+  # mujoco/<filename>/robot.xml; bringup.launch takes mujoco/<airframe>/ for variant:=default and
+  # mujoco/<airframe>_<variant>/ for the others
+  input: ["robots/quad_with_dual_arm/gimbalrotor.urdf.xacro",
+          "robots/quad_with_dual_arm/gimbalrotor.urdf.xacro"]
+  filename: ["quad_with_dual_arm", "quad_with_dual_arm_parallel_gripper"]
+  xacro_args: ["", "variant:=parallel_gripper"]
   # per model: MJCF attributes of joints. The arm servos are geared (Dynamixel-like): their reflected
   # rotor inertia (armature [kg m^2]) keeps the stiff
   # position control of config/<airframe>/<variant>/Servo.yaml stable at the 1 kHz of the controllers
@@ -14,3 +18,11 @@ gimbalrotor:
       back_arm_joint1: {armature: 0.01}
       back_arm_joint2: {armature: 0.01}
       back_arm_joint3: {armature: 0.01}
+    - front_arm_joint1: {armature: 0.01}
+      front_arm_joint2: {armature: 0.01}
+      front_arm_joint3: {armature: 0.01}
+      back_arm_joint1: {armature: 0.01}
+      back_arm_joint2: {armature: 0.01}
+      back_arm_joint3: {armature: 0.01}
+      back_arm_gripper_joint1: {armature: 0.01}
+      back_arm_gripper_joint2: {armature: 0.01}

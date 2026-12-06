@@ -115,8 +115,20 @@ add_custom_command(
           ${PERCHING_WORLD_ROBOT}
   WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
   COMMENT "Generating the MuJoCo world quad_with_dual_arm_perching")
+add_custom_command(
+  OUTPUT ${PROJECT_SOURCE_DIR}/worlds/quad_with_dual_arm_perching_parallel_gripper.xml
+         ${PROJECT_SOURCE_DIR}/worlds/quad_with_dual_arm_perching_parallel_gripper.yaml
+  COMMAND ${PYTHON_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/simulation/make_perching_world.py
+          --config ${PROJECT_SOURCE_DIR}/config/quad_with_dual_arm/perching_motion.yaml
+          --name quad_with_dual_arm_perching_parallel_gripper --variant parallel_gripper
+  DEPENDS ${PROJECT_SOURCE_DIR}/scripts/simulation/make_perching_world.py
+          ${PROJECT_SOURCE_DIR}/config/quad_with_dual_arm/perching_motion.yaml
+          ${PERCHING_WORLD_ROBOT}
+  WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+  COMMENT "Generating the MuJoCo world quad_with_dual_arm_perching_parallel_gripper")
 add_custom_target(generate_perching_world ALL
-  DEPENDS ${PROJECT_SOURCE_DIR}/worlds/quad_with_dual_arm_perching.xml)
+  DEPENDS ${PROJECT_SOURCE_DIR}/worlds/quad_with_dual_arm_perching.xml
+          ${PROJECT_SOURCE_DIR}/worlds/quad_with_dual_arm_perching_parallel_gripper.xml)
 
 if(CATKIN_ENABLE_TESTING)
   find_package(rostest REQUIRED)
