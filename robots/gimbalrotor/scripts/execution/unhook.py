@@ -3,9 +3,9 @@
 
   rosrun gimbalrotor unhook.py __ns:=gimbalrotor
 
-Stops known motion scripts in the same namespace and waits for their command
-publishers to disappear before taking control. Does not import or require the
-hand_accuracy_test node. Never arms, takes off, or initiates landing. Feedback
+Motion-node switching is managed by the operator; this script does not stop
+nodes or wait for publisher registration changes. Does not import or require
+the hand_accuracy_test node. Never arms, takes off, or initiates landing. Feedback
 loss pauses the exit; plan convergence and contact-service failures retry.
 """
 
@@ -13,8 +13,6 @@ import json
 import os
 import time
 
-import rosgraph
-import rosnode
 import rospkg
 import rospy
 
@@ -32,8 +30,6 @@ KEYS = {
     "joint_group",
     "rate",
     "feedback_timeout",
-    "stop_motion_nodes",
-    "stop_poll_interval",
     "root_speed",
     "root_rotation_speed",
     "joint_speed",
@@ -47,80 +43,6 @@ KEYS = {
     "approach_window",
     "approach_speed_scale",
 }
-
-
-def stop_motion_publishers(robot_ns, params, master=None, stop_nodes=None):
-    """Confirm exclusive command ownership; never kill flight-control nodes."""
-    master = rosgraph.Master(rospy.get_name()) if master is None else master
-    stop_nodes = rosnode.kill_nodes if stop_nodes is None else stop_nodes
-    allowed = {
-        name if name.startswith("/") else robot_ns + "/" + name
-        for name in params["stop_motion_nodes"]
-    }
-    own_name = rospy.get_name()
-    allowed.discard(own_name)
-    command_topics = {
-        robot_ns + suffix
-        for suffix in [
-            "/uav/nav",
-            "/final_target_baselink_rot",
-            "/" + params["joint_group"] + "_ctrl",
-        ]
-    }
-    clear_seen = False
-    while not rospy.is_shutdown():
-        try:
-            publishers = master.getSystemState()[0]
-            other_exits = {
-                name
-                for _, names in publishers
-                for name in names
-                if name != own_name
-                and name.rsplit("/", 1)[0] == robot_ns
-                and (
-                    name.rsplit("/", 1)[-1] == "unhook"
-                    or name.rsplit("/", 1)[-1].startswith("unhook_")
-                )
-            }
-            if other_exits:
-                rospy.logwarn(
-                    "an independent unhook node is already running: %s",
-                    sorted(other_exits),
-                )
-                return False
-            owners = {
-                name
-                for topic, names in publishers
-                if topic in command_topics
-                for name in names
-                if name != own_name
-            }
-            known, unknown = owners & allowed, owners - allowed
-            if not owners:
-                if clear_seen:
-                    return True
-                # Confirm a second time after queued messages have drained.
-                clear_seen = True
-            else:
-                clear_seen = False
-            if known:
-                rospy.logwarn_throttle(
-                    1.0, "stopping motion scripts before unhook: %s" % sorted(known)
-                )
-                stop_nodes(sorted(known))
-            if unknown:
-                rospy.logwarn_throttle(
-                    2.0,
-                    "unhook waiting for other command publishers to stop: %s; "
-                    "only configured stop_motion_nodes are stopped automatically"
-                    % sorted(unknown),
-                )
-        except (OSError, rosgraph.MasterException, rosnode.ROSNodeIOException) as error:
-            rospy.logwarn_throttle(
-                2.0, "unhook waiting for motion-node shutdown confirmation: %s" % error
-            )
-        time.sleep(float(params["stop_poll_interval"]))
-    return False
 
 
 def hook_index(data, value):
@@ -147,8 +69,6 @@ def main():
         data = json.load(stream)
     index = hook_index(data, params["start_frame"])
     robot_ns = rospy.get_namespace().rstrip("/")
-    if not stop_motion_publishers(robot_ns, params):
-        return
     robot = GimbalrotorInterface(robot_ns=robot_ns, joint_group=params["joint_group"])
     joints = JointStates(robot_ns)
     targets = Targets(data, rospy.get_param("robot_description"))

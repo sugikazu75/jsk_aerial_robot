@@ -8,10 +8,7 @@ joint_group: arm_joints
 rate: 50.0
 feedback_timeout: 0.25
 
-# Request ROS shutdown of these motion scripts in the SAME namespace before takeover.
-# The flight controller, estimator, navigator, servo bridge and joystick remain running.
-stop_motion_nodes: [hand_accuracy_test, hanging_teleop, perching_task, follow_trajectory, check_pre_hook_motion]
-stop_poll_interval: 0.1  # [wall s]; wait until command publishers have unregistered
+# The operator manages motion-node switching before starting this script.
 
 # Return commands are limited at these rates; fresh pose/joints must confirm convergence
 # before the contact can be released. Failure waits/retries while still hovering.

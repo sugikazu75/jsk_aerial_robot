@@ -43,8 +43,6 @@
 
   <run_depend>rospy</run_depend>
   <run_depend>rosbag</run_depend>
-  <run_depend>rosgraph</run_depend>
-  <run_depend>rosnode</run_depend>
   <run_depend>smach_ros</run_depend>
   <run_depend>python3-rospkg</run_depend>
   <run_depend>xacro</run_depend>

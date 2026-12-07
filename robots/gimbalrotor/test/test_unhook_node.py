@@ -1,11 +1,11 @@
-"""The standalone exit takes ownership without modifying the accuracy node."""
+"""The standalone exit runs independently of other motion-node management."""
 
 from contextlib import ExitStack
 import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import rospy
 import yaml
@@ -33,87 +33,6 @@ class TestUnhookNode(unittest.TestCase):
         )
         self.stack.enter_context(patch.object(rospy, "is_shutdown", return_value=False))
 
-    def test_stops_known_motion_publishers_before_claiming_control(self):
-        owners = ["/gimbalrotor/hand_accuracy_test", "/gimbalrotor/perching_task"]
-
-        def state():
-            return [
-                [
-                    ("/gimbalrotor/uav/nav", owners.copy()),
-                    ("/rosout", ["/gimbalrotor/controller"]),
-                ],
-                [],
-                [],
-            ]
-
-        def stop(nodes):
-            self.assertEqual(nodes, sorted(owners))
-            owners.clear()
-
-        kill = Mock(side_effect=stop)
-        with patch.object(node.time, "sleep"):
-            self.assertTrue(
-                node.stop_motion_publishers(
-                    "/gimbalrotor",
-                    self.p,
-                    master=SimpleNamespace(getSystemState=state),
-                    stop_nodes=kill,
-                )
-            )
-        kill.assert_called_once()
-
-    def test_waits_for_actual_unregistration_after_shutdown_request(self):
-        count = [0]
-
-        def state():
-            count[0] += 1
-            names = ["/gimbalrotor/hand_accuracy_test"] if count[0] < 3 else []
-            return [[("/gimbalrotor/arm_joints_ctrl", names)], [], []]
-
-        kill = Mock()
-        with patch.object(node.time, "sleep"):
-            self.assertTrue(
-                node.stop_motion_publishers(
-                    "/gimbalrotor",
-                    self.p,
-                    master=SimpleNamespace(getSystemState=state),
-                    stop_nodes=kill,
-                )
-            )
-        self.assertEqual(count[0], 4)
-        self.assertEqual(kill.call_count, 2)
-
-    def test_unknown_command_publisher_is_not_killed_or_ignored(self):
-        count = [0]
-
-        def state():
-            count[0] += 1
-            names = ["/gimbalrotor/custom_motion"] if count[0] < 3 else []
-            return [[("/gimbalrotor/uav/nav", names)], [], []]
-
-        kill = Mock()
-        with patch.object(node.time, "sleep"):
-            self.assertTrue(
-                node.stop_motion_publishers(
-                    "/gimbalrotor",
-                    self.p,
-                    master=SimpleNamespace(getSystemState=state),
-                    stop_nodes=kill,
-                )
-            )
-        self.assertEqual(count[0], 4)
-        kill.assert_not_called()
-
-    def test_second_unhook_does_not_restart_or_stop_the_first_one(self):
-        master = SimpleNamespace(
-            getSystemState=lambda: [[("/rosout", ["/gimbalrotor/unhook_123"])], [], []]
-        )
-        kill = Mock()
-        self.assertFalse(
-            node.stop_motion_publishers("/gimbalrotor", self.p, master, kill)
-        )
-        kill.assert_not_called()
-
     def test_configuration_and_frame_validation(self):
         self.assertEqual(set(self.p), node.KEYS)
         data = dict(frames=[dict(contacts={}), dict(contacts={"hook": []})])
@@ -133,9 +52,6 @@ class TestUnhookNode(unittest.TestCase):
                 patch.object(rospy, "get_param", return_value="<robot/>")
             )
             mocks.enter_context(patch.object(node, "load_params", return_value=self.p))
-            mocks.enter_context(
-                patch.object(node, "stop_motion_publishers", return_value=True)
-            )
             mocks.enter_context(
                 patch.object(
                     node.json,
