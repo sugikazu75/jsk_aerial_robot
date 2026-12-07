@@ -5,9 +5,9 @@
 initial_joint_positions:
   joint_map:
     back_arm_joint1: '0.6000'
-    back_arm_joint2: '-2.4000'
+    back_arm_joint2: '-2.1000'
     back_arm_joint3: '-0.8500'
     front_arm_joint1: '0.6000'
-    front_arm_joint2: '-2.4000'
+    front_arm_joint2: '-2.1000'
     front_arm_joint3: '-0.8500'
     root_joint: -1.2000 0.0000 0.1230 0.000000 0.000000 0.000000 1.000000

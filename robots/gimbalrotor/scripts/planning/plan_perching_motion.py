@@ -256,6 +256,7 @@ def parse_args():
     parser.add_argument("--robot", help="the robot (xacro)")
     parser.add_argument("--scene", help="the scene (xacro)")
     parser.add_argument("--output", help="the trajectory file written")
+    parser.add_argument("--gripper-opening", type=float, default=0.0, help="[m] fixed opening per gripper finger")
     # the scene
     parser.add_argument("--bar-x", type=float, help="[m] the bar (pass the same to the launch)")
     parser.add_argument("--bar-z", type=float, help="[m]")
@@ -407,7 +408,8 @@ def parse_args():
     config_path = parser.parse_known_args()[0].config
     with open(config_path) as f:
         config = yaml.safe_load(f) or {}
-    unknown, missing = sorted(set(config) - keys), sorted(keys - set(config))
+    unknown = sorted(set(config) - keys)
+    missing = sorted(keys - set(config) - {"gripper_opening"})
     if unknown or missing:
         parser.error("%s: unknown keys %s, missing keys %s" % (config_path, unknown, missing))
     parser.set_defaults(**config)
@@ -438,6 +440,7 @@ def main():
             args.attitude_weight,
             tuple(bool(v) for v in args.attitude_mask),
         ),
+        gripper_opening=args.gripper_opening,
     )
     robot.hook_pitch = HookPitch(radius=args.bar_radius, range=args.hook_pitch_range, weight=args.hook_pitch_weight)
     watch.lap("model")
@@ -702,6 +705,7 @@ def main():
                 events={"release": float(release_time)},
                 robot=robot_path,
                 dt=1.0 / rate,
+                fixed_joints=robot.fixed_joints,
                 joint_names=joint_names,
                 thrust_frames=thrust_frames,
                 # the gimbals turn to point the thrust; the optimisation is free to choose them

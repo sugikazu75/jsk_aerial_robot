@@ -121,7 +121,7 @@ class Robot(FreeFlyerModel):
 
     The planning vector x is [root position, root rotation vector, ARM_JOINTS]."""
 
-    def __init__(self, urdf, env_urdf, margin, attitude=None, ik_weights=None):
+    def __init__(self, urdf, env_urdf, margin, attitude=None, ik_weights=None, gripper_opening=0.0):
         """attitude: BodyAttitude (default: held level); ik_weights: IKWeights."""
         self.attitude = attitude or BodyAttitude()
         self.ik_weights = ik_weights or IKWeights()
@@ -129,6 +129,15 @@ class Robot(FreeFlyerModel):
         super().__init__(urdf)
         self.tree = ElementTree.fromstring(urdf)
         joints = {j.get("name"): j for j in self.tree.findall("joint")}
+        # Hold the optional parallel gripper at the same opening in IK, collision
+        # checks, statics and the optimiser (via the trajectory's fixed_joints).
+        self.fixed_joints = {}
+        for name in ("back_arm_gripper_joint1", "back_arm_gripper_joint2"):
+            if name in joints:
+                limit = joints[name].find("limit")
+                if not float(limit.get("lower")) <= gripper_opening <= float(limit.get("upper")):
+                    raise ValueError("gripper_opening is outside the URDF limits")
+                self.fixed_joints[name] = float(gripper_opening)
         self.gimbals = []  # (joint name, axis in the joint frame, thrust frame name, rotor direction)
         for name, joint in sorted(joints.items()):
             if name.startswith("gimbal") and joint.get("type") == "revolute":
@@ -184,7 +193,7 @@ class Robot(FreeFlyerModel):
 
     # --- configuration
     def raw_q(self, x):
-        return self.configuration(x[:3], x[3:6], dict(zip(ARM_JOINTS, x[6:])))
+        return self.configuration(x[:3], x[3:6], {**self.fixed_joints, **dict(zip(ARM_JOINTS, x[6:]))})
 
     def q(self, x):
         return self.with_upright_gimbals(self.raw_q(x))
