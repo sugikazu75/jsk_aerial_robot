@@ -1,6 +1,6 @@
 # gimbalrotor
 
-既存の双腕機は `airframe:=quad_with_dual_arm` で `variant:=default` を使用します。サーボ・飛行制御・全身制御・ナビゲーションの機体別設定は `config/quad_with_dual_arm/default/`、モータ設定は `config/quad_with_dual_arm/MotorInfo.yaml` にあります。動作生成や実験の設定と軌道は従来のパスを使用します。飛行機能は `develop/grape_rebase`、動作固有の機能はそれをマージした `develop/dual_arm_perching` で管理します。
+既存の双腕機は `airframe:=quad_with_dual_arm` で `variant:=default` を使用します。サーボ・飛行制御・全身制御・ナビゲーションの機体別設定は `config/quad_with_dual_arm/default/`、モータ設定は `config/quad_with_dual_arm/MotorInfo.yaml` にあります。動作生成や実験の設定は従来のパスを使用し、軌道はvariantごとに保存します。飛行機能は `develop/grape_rebase`、動作固有の機能はそれをマージした `develop/dual_arm_perching` で管理します。
 
 [English](README.md)
 
@@ -22,11 +22,172 @@ roslaunch aerial_robot_base joy_stick.launch robot_name:=gimbalrotor
 
 MuJoCo モデル(`mujoco/quad_with_dual_arm/`)は、`config/mujoco_model.yaml` から `catkin build` で生成されます。ワールド `worlds/quad_with_dual_arm_perching.xml` はこのモデルを読み込み、初期状態は `worlds/quad_with_dual_arm_perching.yaml` で与えます。
 
+## AR2026 最終実験: 支持下の把持から運搬・着陸まで
+
+`~/paper/ar2026` の最終実験では、次の流れを使います。
+これは実行手順であり、この一連の把持・運搬実験を実施済みという記録ではありません。
+
+```text
+計画・最適化 → 離陸・パーチング → 支持下で手先を全身IKテレオペ
+→ グリッパで把持 → back_armを指定角へ移す → 計画フック姿勢へ復帰
+→ 荷重をロータへ移す → unhook → 通常テレオペで運搬 → 開放 → 着陸
+```
+
+後腕を保持するための新しいunhook分岐は設けません。把持後も前後の腕が既存の離脱軌道に
+従って動くことを許容します。グリッパの開閉指令はアームと別のグループなので、unhookは
+グリッパの閉指令を上書きしません。
+
+### 事前準備: 計画・最適化
+
+下の「parallel_gripper の計画・最適化・確認」のコマンドで、
+`parallel_gripper/trajectories/perching_motion_optimized.json` を作成し、RVizで確認します。
+最適化は収束した出力を使用します。`--allow-stopped` は未収束候補の調査用で、実機用の
+出力として扱いません。計画時の衝突ゼロの確認は、最適化後の衝突ゼロを保証しません。
+
+把持後に指定する角度はback_armの3関節だけです。実験で使う値は未確定なので、下の指令値は
+例として置いています。一方、**unhookの復帰先は最適化軌道の最初のフック接触フレーム**です。
+その計画の初期値は `perching_motion.yaml` の `hang_rear_joints`（現在は
+`[0.0, 1.2, -1.2]` rad）で、最適化後の実際の復帰角はJSONで決まります。
+把持後の指定角とunhookの復帰角は別でよく、unhook中にback_armが再度動くことを許容します。
+新しい保持モードや分岐パラメータは追加しません。
+
+各端末でワークスペースを読み込み、軌道を使う端末では次も設定します。
+
+```bash
+source /home/sugihara/ros/grape_ws/devel/setup.bash
+trajectory_dir="$(rospack find gimbalrotor)/config/quad_with_dual_arm/parallel_gripper/trajectories"
+trajectory_file="$trajectory_dir/perching_motion_optimized.json"
+```
+
+### 1. 実機起動と記録
+
+```bash
+# 実機、グリッパ付き、接触を扱う全身制御器
+roslaunch gimbalrotor bringup.launch airframe:=quad_with_dual_arm \
+  variant:=parallel_gripper whole_body:=true real_machine:=true simulation:=false
+```
+
+別端末でジョイスティックと記録を起動します。
+
+```bash
+roslaunch aerial_robot_base joy_stick.launch robot_name:=gimbalrotor
+# 記録用の別端末。カメラ動画は別途収録する
+rosrun gimbalrotor rosbag_record.sh ar2026_grasp_transport
+```
+
+以下の開度の単位は**片側の移動量[m]**です。`0.045`で両指間90 mm、`0.0`が閉側目標です。
+`back_arm_gripper_joint1`だけを駆動し、もう一方の指はmimicします。
+離陸前は計画に合わせて片側5 mmにします。
+
+```bash
+rosservice call /gimbalrotor/gripper/torque_enable 'data: true'
+rostopic pub -1 /gimbalrotor/gripper_ctrl sensor_msgs/JointState \
+  '{name: [back_arm_gripper_joint1], position: [0.005]}'
+```
+
+### 2. パーチングして保持
+
+```bash
+rosrun gimbalrotor perching_task.py __ns:=gimbalrotor \
+  _trajectory_file:="$trajectory_file" _takeoff:=true _after_hook:=stop
+```
+
+このコマンドが離陸とパーチングを行います。すでにホバリング中なら `_takeoff:=false` にします。
+「Hooked on the bar?」でフックの成立を確認してR1を押します。トピックでも同じ操作ができます。
+
+```bash
+rostopic pub -1 /gimbalrotor/perching_task/ok std_msgs/Empty '{}'
+```
+
+フック接触を有効にして姿勢を保持し、`perching_task`が終了してから次へ進みます。
+グリッパ付きでも、既定の軌道参照先は `default` なので `_trajectory_file` を毎回明示します。
+
+### 3. 支持下で手先を操作して把持
+
+```bash
+# フック接触は前段で有効化済み
+rosrun gimbalrotor hanging_teleop.py __ns:=gimbalrotor _activate_hook:=false
+```
+
+L1を押しながら、左スティック上下で前後、右スティック上下で高さ、右スティック左右で
+手先の向きを指令します。機体と両腕を使った全身IKが目標を追従します。
+RVizのInteractiveMarkersは `/gimbalrotor/hanging_teleop/target_marker/update` を表示します。
+目標はアーム面内に射影され、現在の目標フレームは `back_arm_end_effector`（グリッパ取付部）です。
+把持中心そのものではないため、対象への位置合わせではグリッパ先端までのオフセットを考慮します。
+
+接近前に対象に合わせてグリッパを開き、位置合わせ後に閉じます。下記の開度は例です。
+
+```bash
+# 開く（最大開度の例）
+rostopic pub -1 /gimbalrotor/gripper_ctrl sensor_msgs/JointState \
+  '{name: [back_arm_gripper_joint1], position: [0.045]}'
+# 対象へ位置合わせ後、閉じる
+rostopic pub -1 /gimbalrotor/gripper_ctrl sensor_msgs/JointState \
+  '{name: [back_arm_gripper_joint1], position: [0.0]}'
+```
+
+把持成立はオペレータが確認します。閉側指令を送るだけでは把持判定になりません。
+
+### 4. back_armを指定角へ移す
+
+把持したままIKテレオペを終了し、既存のアーム指令トピックへback_armの3関節だけを送ります。
+`hanging_teleop`を残すと全身IKが同じ関節に指令を送り続けるため、先に停止します。
+
+```bash
+rosnode kill /gimbalrotor/hanging_teleop
+# positionは例。実験用の指定角[rad]に置き換える
+rostopic pub -1 /gimbalrotor/arm_joints_ctrl sensor_msgs/JointState \
+  '{name: [back_arm_joint1, back_arm_joint2, back_arm_joint3], position: [0.0, 1.2, -1.2]}'
+# 関節名とpositionを対応させ、実測が目標に到達したことを確認する
+rostopic echo -n 1 /gimbalrotor/joint_states
+```
+
+このトピックは位置目標を直接送るもので、支持点拘束付きの補間軌道を作る機能ではありません。
+この区間は全身IKによる手先追従を終了し、全身制御器のフック接触と最後の機体目標を維持します。
+グリッパ指令は変更しません。指定角とそこまでの移行動作は実験姿勢で確認する必要があります。
+
+### 5. 計画姿勢へ戻してunhook
+
+```bash
+rosrun gimbalrotor unhook.py __ns:=gimbalrotor _trajectory_file:="$trajectory_file"
+```
+
+動作ノードの停止・切り替えはオペレータが管理します。`unhook.py`は他ノードの停止や
+Publisherの消滅待ちを行いません。前段で`hanging_teleop`を終了した状態で起動します。
+前後アームを含む計画フック姿勢へ速度制限付きで戻し、実測の収束後にフック接触を解除します。
+荷重移行待ちの後、接近軌道を逆再生して終了します。**back_armもこの間に動きます**。
+このコマンドは前段の指定角を保持する処理ではありません。別のアーム指令を同時には送信しません。
+
+この手順では `hanging_teleop` のL1+R1による別の離脱操作は使いません。
+そちらは手先をテレオペ開始時へ戻して機体を平行移動する処理であり、
+ここで使用する最適化軌道への復帰・逆再生とは異なります。
+
+### 6. 運搬・開放・着陸
+
+`unhook complete`でノードが終了すると、ナビゲーションは最後のホバリング目標を保持します。
+L1を離し、通常のジョイスティック操縦でバーから離れて運搬します。
+アームは最後の目標を保持し、グリッパは閉側指令を維持します。
+開放位置へ到達したら、対象に必要な開度を指令します。
+
+```bash
+rostopic pub -1 /gimbalrotor/gripper_ctrl sensor_msgs/JointState \
+  '{name: [back_arm_gripper_joint1], position: [0.045]}'
+```
+
+その後はジョイスティックで着陸します。明示的な着陸トピックを使う場合は次です。
+
+```bash
+rostopic pub -1 /gimbalrotor/teleop_command/land std_msgs/Empty '{}'
+```
+
+現在の機体URDFと事前の軌道検証には把持物の質量・形状を含めていません。
+記録時には対象、把持・開放の時刻、使用した軌道、実際の開度も残します。
+
 ## 止まり動作: 計画 → 最適化 → 実行
 
 | 手順 | コマンド | パラメータ | 出力 |
 |---|---|---|---|
-| 1. 計画 | `rosrun gimbalrotor plan_perching_motion.py` | `config/quad_with_dual_arm/perching_motion.yaml` | `config/quad_with_dual_arm/trajectories/perching_motion.json`(+ `.png`) |
+| 1. 計画 | `rosrun gimbalrotor plan_perching_motion.py` | `config/quad_with_dual_arm/perching_motion.yaml` | `config/quad_with_dual_arm/default/trajectories/perching_motion.json`(+ `.png`) |
 | 2. 最適化 | `rosrun aerial_to_solver optimize_trajectory.py <1 の json>` | `aerial_to_solver/config/optimize_trajectory.yaml` | `perching_motion_optimized.json`(+ `.png`) |
 | 3. 確認 | `roslaunch gimbalrotor perching_motion.launch trajectory_file:=<json>` | launch の引数 | RViz で再生 |
 | 4. 実行 | `rosrun gimbalrotor perching_task.py __ns:=gimbalrotor [_takeoff:=true]` | `config/quad_with_dual_arm/follow_trajectory.yaml`、`perching_task.yaml` | ロボット(シミュレーションまたは実機) |
@@ -54,6 +215,67 @@ rosrun gimbalrotor perching_task.py __ns:=gimbalrotor _after_hook:=unhook
 **`hanging_teleop.py`** は RViz の Interactive Marker または `~target` (`PoseStamped`) から後ろの手先目標を受けます。全身 IK で前アームのフックをバー上に保ちながら、ルート、機体ピッチ、両アームを動かし、関節・トルク・衝突の制約を考慮します。重心、姿勢、アーム関節の目標を `~rate` で送り、速度、制限、IK の重みは `hanging_teleop.yaml` で設定します。
 
 **`contact_wrench_visualizer.py`** は全身制御器が公開する各接触力を購読し、接触設定から接触フレームの TF を配信し、RViz 用の `~contact` に力を再配信します。制御指令は出さず、`bringup.launch` から起動されます。
+
+
+軌道の生成先は `config/quad_with_dual_arm/<variant>/trajectories/` です。
+`--variant` はモデルと出力先を同時に切り替えます。`--output` で任意の出力先も指定できます。
+
+```bash
+rosrun gimbalrotor plan_perching_motion.py --variant parallel_gripper
+roslaunch gimbalrotor perching_motion.launch variant:=parallel_gripper
+```
+
+最適化後の軌道も同じ variant のディレクトリへ保存してください。
+実行ノードの設定ファイルは既定で `default` の軌道を参照します。他の variant では
+`_trajectory_file:=package://gimbalrotor/config/quad_with_dual_arm/<variant>/trajectories/perching_motion_optimized.json`
+で切り替えます。
+
+### parallel_gripper の計画・最適化・確認
+
+ビルド済みワークスペースを読み込み、次の順に実行します。計画・最適化に ROS master は不要です。
+
+```bash
+source /home/sugihara/ros/grape_ws/devel/setup.bash
+trajectory_dir="$(rospack find gimbalrotor)/config/quad_with_dual_arm/parallel_gripper/trajectories"
+
+# 1. グリッパ搭載モデルで軌道計画
+rosrun gimbalrotor plan_perching_motion.py --variant parallel_gripper
+
+# 2. 計画軌道を初期解として最適化
+rosrun aerial_to_solver optimize_trajectory.py \
+  "$trajectory_dir/perching_motion.json" \
+  --output "$trajectory_dir/perching_motion_optimized.json"
+
+# 3. 最適化した軌道を同じ variant のモデルで RViz 再生
+roslaunch gimbalrotor perching_motion.launch variant:=parallel_gripper \
+  trajectory_file:="$trajectory_dir/perching_motion_optimized.json"
+```
+
+計画は `perching_motion.json`・`.png` と、variant を展開済みの `perching_motion.urdf` を保存します。
+JSON の `robot` はこの URDF を参照するため、最適化側に `--variant` を渡す必要はありません。
+最適化後の JSON も同じ URDF を参照するので、軌道と一緒に保持してください。
+最適化の図は `perching_motion_optimized.png` に保存されます。
+計画条件は `config/quad_with_dual_arm/perching_motion.yaml`、最適化条件は
+`aerial_to_solver/config/optimize_trajectory.yaml` です。各スクリプトの `--config` で変更できます。
+計画時の衝突・静力学の失敗集計と、最適化の収束・接触誤差を確認してから使用してください。
+
+共通の計画条件は `config/quad_with_dual_arm/perching_motion.yaml` に設定しています。
+初期の自己干渉を避けるため、両腕の折り畳み角は `[0.6, -2.1, -0.85]` rad、
+グリッパの開度は片側 `0.005` m（両指間10 mm）です。グリッパなしの variant では開度は使いません。
+離脱は `unhook_distance: 0.18` m、`unhook_drop: -0.02` m とし、機体を少し上げながらフックを抜きます。
+負の `unhook_drop` は上昇の指定です。衝突確認の `resolution` は `0.002` にしています。
+指は計画中に動かさず、JSON の `fixed_joints` に開度を保存して最適化・RViz再生でも維持します。
+MuJoCo初期状態とシミュレーション用サーボ初期値もこの姿勢に合わせています。
+実機で実行する場合もグリッパを同じ開度に合わせてください。軌道実行ノードはグリッパを開閉しません。
+
+`seed: 1`、経路短縮ありの全計画を両variantで実行し、次を確認しました。
+
+| variant | フレーム数 | 全フェーズの衝突フレーム | 静力学未解決 | 離脱時の最大IK位置誤差 |
+| --- | ---: | ---: | ---: | ---: |
+| `default` | 516 | 0 | 0 | 4.2 mm |
+| `parallel_gripper` | 580 | 0 | 0 | 6.5 mm |
+
+この確認は計画軌道に対するものです。最適化後の軌道は別途確認してください。
 
 ### 1. 計画(`perching_motion.yaml`)
 
@@ -148,11 +370,11 @@ IK はバーや環境との干渉を見ていません(見ているのは自己�
 rosrun gimbalrotor unhook.py __ns:=gimbalrotor
 ```
 
-同じ名前空間の `hand_accuracy_test`・`hanging_teleop`・`perching_task`・`follow_trajectory`・`check_pre_hook_motion` のうち、機体／アームの指令を出しているノードに ROS shutdown を要求し、指令の配信登録が消えたことを確認してから制御を引き継ぎます。飛行制御器・推定器・ナビゲータ・サーボブリッジ・ジョイスティックは停止しません。精度試験の起動は不要で、試験側の緊急操作サービスやボタンにも依存しません。
+動作ノードの停止・切り替えはオペレータが管理します。`unhook.py`は他ノードを停止せず、Publisherの消滅も待ちません。精度試験の起動は不要で、試験側の緊急操作サービスやボタンにも依存しません。
 
 その後、計画のフック姿勢へ速度を制限して戻り、実測の収束を確認して接触を解除し、ロータへの荷重移行を待ってアプローチを逆再生します。離脱位置で速度ゼロのホバリング指令を残して終了するので、続けてテレオペでバーから離れて着陸します。自動離陸・自動着陸は行いません。フィードバックの途切れでは進行を止め、収束タイムアウトや接触解除の失敗では再試行します。設定は `config/quad_with_dual_arm/unhook.yaml` です。
 
-別の unhook ノードが既に動作中なら新しいものは制御を開始しません。既定名以外のノードが機体／アーム指令を出している場合は、そのノードが停止するまで待ちます。別名で動かしている動作スクリプトは `stop_motion_nodes` に明示します。実行には現在の HOVER 状態と有効な計画ファイルが必要です。
+実行には現在の HOVER 状態と有効な計画ファイルが必要です。
 
 両条件とも、`perching_task.py` で軌道ファイルの最初のフック接触フレーム(`start_frame: hook`)へ移動します。`hand_accuracy_test.py` は、既定では接触荷重が落ち着いた後の実測姿勢から IK を初期化し、後腕の手先を同じ世界座標の目標へ順に動かします(`start_from_measurement: true`)。フック点とアームの面も、その実測姿勢から決まります。両条件で目標リストを共通にし、初期姿勢の違いはログで確認します。
 
