@@ -13,6 +13,7 @@ find_package(catkin REQUIRED COMPONENTS
   spinal
   pluginlib
   roscpp
+  std_srvs
   )
 
 find_package(Eigen3 REQUIRED)
@@ -23,7 +24,7 @@ find_package(proxsuite REQUIRED)
 catkin_python_setup()
 
 catkin_package(
-  CATKIN_DEPENDS aerial_motion_planning aerial_robot_control aerial_robot_estimation aerial_robot_model aerial_robot_msgs pluginlib roscpp spinal
+  CATKIN_DEPENDS aerial_motion_planning aerial_robot_control aerial_robot_estimation aerial_robot_model aerial_robot_msgs pluginlib roscpp spinal std_srvs
 )
 
 include_directories(

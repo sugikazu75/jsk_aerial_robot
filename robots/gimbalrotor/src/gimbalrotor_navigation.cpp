@@ -2,6 +2,7 @@
 
 #include <gimbalrotor/gimbalrotor_navigation.h>
 #include <aerial_robot_control/util/joy_parser.h>
+#include <std_srvs/SetBool.h>
 
 using namespace aerial_robot_model;
 using namespace aerial_robot_navigation;
@@ -41,6 +42,8 @@ void GimbalrotorNavigator::initialize(ros::NodeHandle nh, ros::NodeHandle nhp,
 void GimbalrotorNavigator::update()
 {
   BaseNavigator::update();
+  if (getNaviState() == ARM_ON_STATE && !joint_torque_enabled_ && !joints_torque_control_srv_name_.empty())
+    joint_torque_enabled_ = setJointTorque(true);
   recordLandingJoints();
   landingProcess();
   baselinkRotationProcess();
@@ -143,6 +146,7 @@ void GimbalrotorNavigator::landingProcess()
 void GimbalrotorNavigator::reset()
 {
   BaseNavigator::reset();
+  joint_torque_enabled_ = false;  // send torque-on again at the next arm-on
   level_flag_ = false;
   landing_joint_msg_ = sensor_msgs::JointState();  // recorded again at the next arm-on
 
@@ -153,6 +157,27 @@ void GimbalrotorNavigator::reset()
   KDL::Rotation rot;
   tf::quaternionTFToKDL(curr_target_baselink_rot_, rot);
   robot_model_->setCogDesireOrientation(rot);
+}
+
+bool GimbalrotorNavigator::setJointTorque(bool enable)
+{
+  ros::ServiceClient client = nh_.serviceClient<std_srvs::SetBool>(joints_torque_control_srv_name_);
+  std_srvs::SetBool srv;
+  srv.request.data = enable;
+  if (!client.call(srv))
+  {
+    ROS_ERROR_THROTTLE(1.0, "[Navigation] Failed to call service %s", joints_torque_control_srv_name_.c_str());
+    return false;
+  }
+  // ServoBridge reports completion via the call result; it leaves response.success unset.
+  ROS_INFO("[Navigation] %s the arm joint torque", enable ? "Enable" : "Disable");
+  return true;
+}
+
+void GimbalrotorNavigator::halt()
+{
+  if (!joints_torque_control_srv_name_.empty())
+    setJointTorque(false);
 }
 
 void GimbalrotorNavigator::targetBaselinkRotCallback(const geometry_msgs::QuaternionStampedConstPtr& msg)
@@ -242,6 +267,14 @@ void GimbalrotorNavigator::rosParamInit()
   BaseNavigator::rosParamInit();
 
   ros::NodeHandle navi_nh(nh_, "navigation");
+
+  // ServoBridge exposes one torque service per group. Airframes without arms need no call.
+  std::string joint_torque_service;
+  if (nh_.hasParam("servo_controller/arm_joints"))
+    joint_torque_service = "arm_joints/torque_enable";
+  else if (nh_.hasParam("servo_controller/joints"))
+    joint_torque_service = "joints/torque_enable";
+  getParam<std::string>(navi_nh, "joints_torque_control_srv_name", joints_torque_control_srv_name_, joint_torque_service);
 
   getParam<double>(navi_nh, "baselink_rot_change_thresh", baselink_rot_change_thresh_,
                    0.02);  // the threshold to change the baselink rotation

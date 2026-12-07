@@ -43,6 +43,8 @@ private:
   void joyStickControl(const sensor_msgs::JoyConstPtr& joy_msg) override;
 
   void reset() override;
+  void halt() override;
+  bool setJointTorque(bool enable);
   void landingProcess();
   void recordLandingJoints();
 
@@ -54,6 +56,10 @@ private:
   /* rosparam */
   double baselink_rot_change_thresh_;
   double baselink_rot_pub_interval_;
+
+  /* arm servo torque (gimbals are managed separately) */
+  std::string joints_torque_control_srv_name_;
+  bool joint_torque_enabled_ = false;
 
   /* landing */
   bool level_flag_ = false;
