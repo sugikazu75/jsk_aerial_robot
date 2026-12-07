@@ -1,6 +1,6 @@
 # Standalone exit: rosrun gimbalrotor unhook.py __ns:=gimbalrotor
 # No takeoff or landing is commanded. Run while hovering, with the hook on the bar.
-trajectory_file: package://gimbalrotor/config/quad_with_dual_arm/trajectories/perching_motion_optimized.json
+trajectory_file: package://gimbalrotor/config/quad_with_dual_arm/default/trajectories/perching_motion_optimized.json
 start_frame: hook
 contact: true
 hook_contact: hook_bar

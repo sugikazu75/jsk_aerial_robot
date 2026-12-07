@@ -1,7 +1,7 @@
 # Playback parameters shared by follow_trajectory.py and perching_task.py.
 # Override a value with a private ROS parameter (_key:=value).
 
-trajectory_file: package://gimbalrotor/config/quad_with_dual_arm/trajectories/perching_motion_optimized.json
+trajectory_file: package://gimbalrotor/config/quad_with_dual_arm/default/trajectories/perching_motion_optimized.json
 
 # what is played
 end_frame: -1                # the frames up to this one; -1: all

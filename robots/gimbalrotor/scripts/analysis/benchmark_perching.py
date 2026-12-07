@@ -5,7 +5,7 @@
 
   rosrun gimbalrotor benchmark_perching.py --runs 10
   rosrun gimbalrotor benchmark_perching.py --runs 20 --skip-optimize
-  rosrun gimbalrotor benchmark_perching.py --optimize-only config/quad_with_dual_arm/trajectories/perching_motion.json
+  rosrun gimbalrotor benchmark_perching.py --optimize-only config/quad_with_dual_arm/default/trajectories/perching_motion.json
 
 Each run is a separate process (so that every run pays the setup), with the seed --seed + k; the files
 go to --out-dir (a temporary directory by default), never over the trajectories of the package. The

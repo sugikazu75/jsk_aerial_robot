@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A fixed pose of the robot for figures (launch/display.launch): one frame of a planned trajectory.
 
-Make the configuration from a frame of a trajectory (config/quad_with_dual_arm/trajectories/*.json):
+Make the configuration from a frame of a trajectory (config/quad_with_dual_arm/default/trajectories/*.json):
 
   rosrun gimbalrotor display_pose.py --trajectory <json> --time <s> [-o <yaml>]
 

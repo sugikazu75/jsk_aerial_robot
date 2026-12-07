@@ -251,6 +251,7 @@ def parse_args():
         help="the parameters (YAML)",
     )
     parser.add_argument("--no-plot", action="store_true")
+    parser.add_argument("--variant", default="default", help="robot variant and trajectory output directory")
     # files (package:// or paths)
     parser.add_argument("--robot", help="the robot (xacro)")
     parser.add_argument("--scene", help="the scene (xacro)")
@@ -402,7 +403,7 @@ def parse_args():
         "for the trajectory optimisation (an assumed value, not measured)",
     )
 
-    keys = {a.dest for a in parser._actions} - {"help", "config", "no_plot"}
+    keys = {a.dest for a in parser._actions} - {"help", "config", "no_plot", "variant"}
     config_path = parser.parse_known_args()[0].config
     with open(config_path) as f:
         config = yaml.safe_load(f) or {}
@@ -412,7 +413,7 @@ def parse_args():
     parser.set_defaults(**config)
     args = parser.parse_args()
     for key in ("robot", "scene", "output"):
-        setattr(args, key, resolve(getattr(args, key)))
+        setattr(args, key, resolve(getattr(args, key).replace("{variant}", args.variant)))
     return args, package
 
 
@@ -424,7 +425,7 @@ def main():
     ou.RNG.setSeed(args.seed)
     clock = time.time()
     watch = Stopwatch()
-    urdf = xacro(args.robot)
+    urdf = xacro(args.robot, variant=args.variant)
     scene_urdf = xacro(args.scene, bar_x=args.bar_x, bar_z=args.bar_z, bar_radius=args.bar_radius)
     watch.lap("xacro")
     robot = Robot(
@@ -671,7 +672,12 @@ def main():
     # contact is active in a frame when the frame has its force (in the contact frame); "support"
     # contacts carry what the statics gives them inside their friction cone, "prescribed" ones the
     # force the task asks for.
-    robot_path = os.path.abspath(args.robot)
+    # Keep the expanded variant model beside the trajectory: the optimiser reloads
+    # the robot from this path without passing any xacro arguments.
+    os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
+    robot_path = os.path.splitext(os.path.abspath(args.output))[0] + ".urdf"
+    with open(robot_path, "w") as stream:
+        stream.write(urdf)
     if robot_path.startswith(package + os.sep):
         robot_path = "package://gimbalrotor/" + os.path.relpath(robot_path, package)
     contact_defs = {}

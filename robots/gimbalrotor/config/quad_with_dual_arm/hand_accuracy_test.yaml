@@ -14,7 +14,7 @@ label: ""                # appended to the file name
 # inherits the settled measured body/encoder state without replaying that nominal frame.
 # Keep the world-space target list identical across conditions; hand mocap is evaluation-only.
 start_from_measurement: true
-trajectory_file: package://gimbalrotor/config/quad_with_dual_arm/trajectories/perching_motion_optimized.json
+trajectory_file: package://gimbalrotor/config/quad_with_dual_arm/default/trajectories/perching_motion_optimized.json
 start_frame: hook        # "hook": the first contact of the file; or a frame number
 # Legacy mode only (start_from_measurement: false): hold/converge to this plan frame.
 converge_pos: 0.05       # [m] of the CoG

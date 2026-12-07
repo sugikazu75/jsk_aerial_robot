@@ -26,7 +26,7 @@ def main():
     # follow_trajectory.yaml may still describe an older bar position.
     if not rospy.has_param("~trajectory_file"):
         rospy.set_param(
-            "~trajectory_file", "package://gimbalrotor/config/quad_with_dual_arm/trajectories/perching_motion.json"
+            "~trajectory_file", "package://gimbalrotor/config/quad_with_dual_arm/default/trajectories/perching_motion.json"
         )
     task = Task()
     machine = build(task, stop_before_hook=True)

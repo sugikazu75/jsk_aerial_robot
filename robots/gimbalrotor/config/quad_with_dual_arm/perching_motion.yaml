@@ -4,7 +4,8 @@
 # files: package://<package>/... or paths
 robot: package://gimbalrotor/robots/quad_with_dual_arm/gimbalrotor.urdf.xacro
 scene: package://gimbalrotor/urdf/environment/perching_environment.urdf.xacro
-output: package://gimbalrotor/config/quad_with_dual_arm/trajectories/perching_motion.json
+# {variant} is replaced by --variant (default: default); --output overrides this path.
+output: package://gimbalrotor/config/quad_with_dual_arm/{variant}/trajectories/perching_motion.json
 
 # the scene: read by urdf/environment/perching_environment.urdf.xacro (config:=this file; drawn by
 # bringup.launch and perching_motion.launch) and scripts/simulation/make_perching_world.py (the MuJoCo world).
