@@ -2,9 +2,9 @@
 <robot name="gimbalrotor" xmlns:xacro="http://www.ros.org/wiki/xacro">
   <link name="main_body">
     <inertial>
-      <origin xyz="-0.00462482034298556 -7.72723613950892e-05 0.0137950803533556" rpy="0.0 -0.0 0.0"/>
-      <mass value="1.03359725029313"/>
-      <inertia ixx="0.0016139879539522" ixy="-5.366768549397e-07" ixz="-5.95600212021384e-07" iyy="0.00160428977142187" iyz="9.13377581199397e-08" izz="0.00305929998385753"/>
+      <origin xyz="-0.00003036 -0.00019465 -0.01998286" rpy="0 0 0"/>
+      <mass value="1.52563033"/>
+      <inertia ixx="0.02532381" ixy="0.00003750" ixz="-0.00001361" iyy="0.02532297" iyz="-0.00001646" izz="0.03728789"/>
     </inertial>
     <visual>
       <geometry>
@@ -231,7 +231,7 @@
     <parent link="main_body"/>
     <child link="gimbal1_link"/>
     <axis xyz="1. 0. 0."/>
-    <origin xyz="-0.09439 -0.09439 0.0" rpy="0.0 -0.0 -2.3562"/>
+    <origin xyz="-0.139 -0.139 0.0" rpy="0.0 -0.0 -2.3562"/>
   </joint>
   <joint name="rotor1" type="continuous">
     <limit effort="0.0" velocity="0.0" lower="0.0" upper="27.6"/>
@@ -245,7 +245,7 @@
     <parent link="main_body"/>
     <child link="gimbal2_link"/>
     <axis xyz="1. 0. 0."/>
-    <origin xyz="0.09439 -0.09439 0.0" rpy="-0.0 -0.0 -0.7854"/>
+    <origin xyz="0.139 -0.139 0.0" rpy="-0.0 -0.0 -0.7854"/>
   </joint>
   <joint name="rotor2" type="continuous">
     <limit effort="0.0" velocity="0.0" lower="0.0" upper="27.6"/>
@@ -259,7 +259,7 @@
     <parent link="main_body"/>
     <child link="gimbal3_link"/>
     <axis xyz="1. 0. 0."/>
-    <origin xyz="0.09439 0.09439 0.0" rpy="0.0 -0.0 0.7854"/>
+    <origin xyz="0.139 0.139 0.0" rpy="0.0 -0.0 0.7854"/>
   </joint>
   <joint name="rotor3" type="continuous">
     <limit effort="0.0" velocity="0.0" lower="0.0" upper="27.6"/>
@@ -273,7 +273,7 @@
     <parent link="main_body"/>
     <child link="gimbal4_link"/>
     <axis xyz="1. 0. 0."/>
-    <origin xyz="-0.09439 0.09439 0.0" rpy="0.0 -0.0 2.3562"/>
+    <origin xyz="-0.139 0.139 0.0" rpy="0.0 -0.0 2.3562"/>
   </joint>
   <joint name="rotor4" type="continuous">
     <limit effort="0.0" velocity="0.0" lower="0.0" upper="27.6"/>
