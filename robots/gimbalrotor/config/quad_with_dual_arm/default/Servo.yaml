@@ -60,7 +60,7 @@ servo_controller:
     controller2:
       id: 5
       name: front_arm_joint2
-      simulation: {init_value: -2.4}
+      simulation: {init_value: -2.1}
     controller3:
       id: 6
       name: front_arm_joint3
@@ -73,7 +73,7 @@ servo_controller:
     controller5:
       id: 8
       name: back_arm_joint2
-      simulation: {init_value: -2.4}
+      simulation: {init_value: -2.1}
     controller6:
       id: 9
       name: back_arm_joint3
