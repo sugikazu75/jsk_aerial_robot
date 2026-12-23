@@ -45,6 +45,9 @@ include_directories(
 add_library(robot_model
   src/robot_model.cpp
   src/contact/wrench_cone.cpp
+  src/inverse_dynamics/allocation.cpp
+  src/inverse_dynamics/solver.cpp
+  src/inverse_dynamics/qp.cpp
   )
 target_link_libraries(robot_model
   ${catkin_LIBRARIES}
