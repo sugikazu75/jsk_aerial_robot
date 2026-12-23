@@ -87,7 +87,7 @@ rosrun aerial_robot_base keyboard_command.py   # 別の端末で。r でアー�
 
 ```bash
 roslaunch flying_humanoid bringup.launch real_machine:=False simulation:=True headless:=False walk:=True
-python3 $(rospack find flying_humanoid)/scripts/walk_interface.py   # 別の端末で。`robot` が使える IPython シェルが開く
+python3 $(rospack find flying_humanoid)/scripts/robot_interface.py   # 別の端末で。`robot` が使える IPython シェルが開く
 ```
 
 ```python
@@ -100,19 +100,20 @@ robot.walk()
 robot.walk(2)       # robot.plan(2) と robot.walk() をまとめて行う
 ```
 
-`scripts/walk_interface.py` の `FlyingHumanoidInterface` は、自作のスクリプトからも使えます。
+`scripts/robot_interface.py` の `FlyingHumanoidInterface` は、自作のスクリプトからも使えます。
+同じシェルで `robot.servo_on()`、`robot.servo_off()`、`robot.init_pose()`、`robot.reset_pose()`、`robot.gimbal_test(angle)` も使えます。
 
 実機では、引数を `real_machine:=True simulation:=False`(デフォルト値)にします。
 
 ### 仕組み
 
 ```
-walk_interface.py ──walk/plan_request (Int32: 歩数)──> walk_planner
+robot_interface.py ──walk/plan_request (Int32: 歩数)──> walk_planner
                                                           uav/baselink/odom と joint_states から計画し、
                                                           /tmp/flying_humanoid_walk/walk_<N>steps_<時刻>.csv に保存
 歩行制御器         <──walk/trajectory (String: CSV)───────┘
-(aerial_robot_base)  歩行中でなければ読み込む ──walk/trajectory_loaded──> walk_interface.py
-                  <──walk/start (Bool)──────────── walk_interface.py
+(aerial_robot_base)  歩行中でなければ読み込む ──walk/trajectory_loaded──> robot_interface.py
+                  <──walk/start (Bool)──────────── robot_interface.py
                      再生する: joints_ctrl(脚)、gimbals_ctrl(ジンバル)、
                      four_axes/command(推力)、desire_coordinate(姿勢)
 ```

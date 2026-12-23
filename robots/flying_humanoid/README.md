@@ -85,7 +85,7 @@ rosrun aerial_robot_base keyboard_command.py   # in another terminal: r to arm, 
 
 ```bash
 roslaunch flying_humanoid bringup.launch real_machine:=False simulation:=True headless:=False walk:=True
-python3 $(rospack find flying_humanoid)/scripts/walk_interface.py   # in another terminal: an IPython shell with `robot`
+python3 $(rospack find flying_humanoid)/scripts/robot_interface.py   # in another terminal: an IPython shell with `robot`
 ```
 
 ```python
@@ -98,19 +98,20 @@ robot.walk()
 robot.walk(2)       # the same as robot.plan(2) and robot.walk()
 ```
 
-`FlyingHumanoidInterface` in `scripts/walk_interface.py` can be used in your own script as well.
+`FlyingHumanoidInterface` in `scripts/robot_interface.py` can be used in your own script as well.
+The same shell provides joint control through `robot.servo_on()`, `robot.servo_off()`, `robot.init_pose()`, `robot.reset_pose()` and `robot.gimbal_test(angle)`.
 
 For the real robot, use `real_machine:=True simulation:=False` (the defaults) instead.
 
 ### How it works
 
 ```
-walk_interface.py ──walk/plan_request (Int32: steps)──> walk_planner
+robot_interface.py ──walk/plan_request (Int32: steps)──> walk_planner
                                                           plans from uav/baselink/odom and joint_states,
                                                           saves /tmp/flying_humanoid_walk/walk_<N>steps_<time>.csv
 walk controller   <──walk/trajectory (String: CSV)───────┘
-(aerial_robot_base)  loads it unless walking, ──walk/trajectory_loaded──> walk_interface.py
-                  <──walk/start (Bool)──────────── walk_interface.py
+(aerial_robot_base)  loads it unless walking, ──walk/trajectory_loaded──> robot_interface.py
+                  <──walk/start (Bool)──────────── robot_interface.py
                      replays it: joints_ctrl (legs), gimbals_ctrl (gimbals),
                      four_axes/command (thrusts), desire_coordinate (attitude)
 ```
