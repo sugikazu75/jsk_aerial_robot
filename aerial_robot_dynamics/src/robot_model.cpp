@@ -583,7 +583,7 @@ std::vector<pinocchio::Force> PinocchioRobotModel::computeFExtByThrust(const Eig
     pinocchio::Force rotor_parent_joint_wrench =
         joint_M_rotors_.at(i).act(rotor_frame_wrench);  // rotor frame to parent joint frame
 
-    fext.at(rotor_parent_joint_index) = rotor_parent_joint_wrench;  // add to parent joint
+    fext.at(rotor_parent_joint_index) += rotor_parent_joint_wrench;  // add to parent joint
   }
 
   return fext;
