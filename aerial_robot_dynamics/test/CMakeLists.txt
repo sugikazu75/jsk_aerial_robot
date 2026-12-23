@@ -29,3 +29,5 @@ add_rostest(pinocchio_robot_model.test DEPENDENCIES pinocchio_robot_model_gtest)
 install(TARGETS pinocchio_robot_model_gtest
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
+
+catkin_add_nosetests(inverse_dynamics/test_solvers.py DEPENDENCIES robot_model_py)
