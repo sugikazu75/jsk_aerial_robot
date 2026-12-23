@@ -47,6 +47,7 @@ add_library(robot_model
   src/contact/wrench_cone.cpp
   src/inverse_dynamics/allocation.cpp
   src/inverse_dynamics/solver.cpp
+  src/inverse_dynamics/gimbal_solver.cpp
   src/inverse_dynamics/qp.cpp
   )
 target_link_libraries(robot_model
