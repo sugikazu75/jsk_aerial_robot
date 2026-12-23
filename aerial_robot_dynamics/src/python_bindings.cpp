@@ -144,6 +144,8 @@ int getNframes(PinocchioRobotModel& self)
 }
 }  // namespace
 
+void bindInverseDynamics();
+
 BOOST_PYTHON_MODULE(_robot_model)
 {
   eigenpy::enableEigenPy();
@@ -271,4 +273,5 @@ BOOST_PYTHON_MODULE(_robot_model)
       .add_property("nv", &getNv)
       .add_property("njoints", &getNjoints)
       .add_property("nframes", &getNframes);
+  bindInverseDynamics();
 }

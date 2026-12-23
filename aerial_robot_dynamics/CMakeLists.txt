@@ -57,7 +57,7 @@ target_link_libraries(robot_model
   proxsuite::proxsuite
   )
 
-add_library(robot_model_py MODULE src/python_bindings.cpp)
+add_library(robot_model_py MODULE src/python_bindings.cpp src/bindings/inverse_dynamics.cpp)
 set_target_properties(robot_model_py PROPERTIES
   PREFIX ""
   OUTPUT_NAME "_robot_model"
