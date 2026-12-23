@@ -42,7 +42,10 @@ include_directories(
   ${urdfdom_headers_INCLUDE_DIRS}
   )
 
-add_library(robot_model src/robot_model.cpp)
+add_library(robot_model
+  src/robot_model.cpp
+  src/contact/wrench_cone.cpp
+  )
 target_link_libraries(robot_model
   ${catkin_LIBRARIES}
   pinocchio::pinocchio
