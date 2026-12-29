@@ -184,7 +184,7 @@ int ThrustVisualizerPlugin::findSiteForActuator(const mjModel* model, int actuat
 void ThrustVisualizerPlugin::appendArrow(const mjModel* model, mjData* data, mjvScene* scene,
                                          const ArrowSource& arrow) const
 {
-  double force = data->ctrl[arrow.actuator_id];
+  double force = data->actuator_force[arrow.actuator_id];
   if (use_abs_force_)
   {
     force = std::abs(force);
