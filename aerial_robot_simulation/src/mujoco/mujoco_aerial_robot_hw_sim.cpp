@@ -10,36 +10,31 @@ bool AerialRobotHWSim::InitSim(const mjModel* m_ptr, mjData* d_ptr, mujoco_ros::
 {
   /* separate rotor transmissions and standard transmissions */
   std::vector<transmission_interface::TransmissionInfo> standard_transmissions;
-  std::vector<transmission_interface::TransmissionInfo> rotor_transmissions;
-
-  int motor_num = 0;
-  rotor_list_.resize(0);
+  std::vector<std::string> rotor_list;
   for (const auto& trans : transmissions)
   {
     bool is_rotor = false;
     for (const auto& hw_iface : trans.actuators_[0].hardware_interfaces_)
     {
-      if (hw_iface == "RotorInterface")
+      if (hw_iface == "RotorInterface" || hw_iface == "hardware_interface/RotorInterface")
       {
         is_rotor = true;
         break;
       }
     }
     if (is_rotor)
-    {
-      std::string actuator_name = trans.joints_[0].name_;
-      rotor_list_.push_back(actuator_name);
-      motor_num++;
-
-      rotor_transmissions.push_back(trans);
-    }
+      rotor_list.push_back(trans.joints_[0].name_);
     else
       standard_transmissions.push_back(trans);
   }
 
   /* Initialize standard joint handlers */
-  DefaultRobotHWSim::InitSim(m_ptr, d_ptr, mujoco_env_ptr, robot_namespace, model_nh, urdf_model,
-                             standard_transmissions);
+  if (!DefaultRobotHWSim::InitSim(m_ptr, d_ptr, mujoco_env_ptr, robot_namespace, model_nh, urdf_model,
+                                  standard_transmissions))
+    return false;
+
+  if (!rotors_.init(m_ptr, mujoco_env_ptr, rotor_list))
+    return false;
 
   /* get entire mass */
   float mass = 0.0;
@@ -50,7 +45,7 @@ bool AerialRobotHWSim::InitSim(const mjModel* m_ptr, mjData* d_ptr, mujoco_ros::
   ROS_INFO_STREAM("[mujoco] robot mass is " << mass);
 
   /* Initialize spinal interface */
-  spinal_interface_.init(model_nh, rotor_list_.size());
+  spinal_interface_.init(model_nh, rotor_list.size());
   registerInterface(&spinal_interface_);
 
   ros::NodeHandle simulation_nh = ros::NodeHandle(model_nh, "simulation");
@@ -164,14 +159,7 @@ void AerialRobotHWSim::WriteSim(ros::Time time, ros::Duration period)
   // normal joints control by default robot hw sim
   DefaultRobotHWSim::WriteSim(time, period);
 
-  // set rotor force got from spinal interface to mujoco actuator
-  for (int i = 0; i < spinal_interface_.getMotorNum(); i++)
-  {
-    int rotor_id = mj_name2id(m_ptr_, mjOBJ_ACTUATOR, rotor_list_.at(i).c_str());
-    double rotor_force = spinal_interface_.getForce(i);
-    if (std::isfinite(rotor_force))
-      d_ptr_->ctrl[rotor_id] = rotor_force;
-  }
+  rotors_.write(d_ptr_, e_stop_active_, [this](size_t i) { return spinal_interface_.getForce(i); });
 }
 
 }  // namespace mujoco_ros::control

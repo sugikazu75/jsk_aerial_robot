@@ -61,7 +61,9 @@ void RotorController::update(const ros::Time& time, const ros::Duration& period)
   command_struct_ = *(command_.readFromRT());
   double command_force = command_struct_.force_;
 
-  enforceJointLimits(command_force);
+  // Preserve zero as a stop command. MuJoCo enforces active limits once the rotor group runs.
+  if (command_force != 0.0)
+    enforceJointLimits(command_force);
 
   rotor_.setCommand(command_force);
 
