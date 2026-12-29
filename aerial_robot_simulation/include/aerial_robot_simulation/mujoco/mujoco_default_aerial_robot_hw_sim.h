@@ -1,5 +1,7 @@
 #pragma once
 
+#include <aerial_robot_simulation/mujoco/rotor_actuators.h>
+
 #include <aerial_robot_simulation/rotor_controller.h>
 #include <mujoco_ros_control/default_robot_hw_sim.hpp>
 #include <nav_msgs/Odometry.h>
@@ -19,7 +21,8 @@ public:
 
   bool InitSim(const mjModel* m_ptr, mjData* d_ptr, mujoco_ros::MujocoEnv* mujoco_env_ptr,
                const std::string& robot_namespace, ros::NodeHandle model_nh, const urdf::Model* const urdf_model,
-               std::vector<transmission_interface::TransmissionInfo> transmissions, bool ignore_actuators = false) override;
+               std::vector<transmission_interface::TransmissionInfo> transmissions,
+               bool ignore_actuators = false) override;
 
   void ReadSim(ros::Time time, ros::Duration period) override;
 
@@ -38,7 +41,7 @@ private:
 
   std::string robot_ns_;
 
-  std::vector<std::string> rotor_names_;
+  RotorActuators rotors_;
   std::vector<double> rotor_cmd_;
   std::vector<double> rotor_pos_;
   std::vector<double> rotor_vel_;

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <aerial_robot_simulation/mujoco/rotor_actuators.h>
+
 #include <aerial_robot_simulation/mujoco/mujoco_spinal_interface.h>
 #include <aerial_robot_simulation/noise_model.h>
 #include <geometry_msgs/PoseStamped.h>
@@ -18,7 +20,8 @@ public:
 
   bool InitSim(const mjModel* m_ptr, mjData* d_ptr, mujoco_ros::MujocoEnv* mujoco_env_ptr,
                const std::string& robot_namespace, ros::NodeHandle model_nh, const urdf::Model* const urdf_model,
-               std::vector<transmission_interface::TransmissionInfo> transmissions, bool ignore_actuators = false) override;
+               std::vector<transmission_interface::TransmissionInfo> transmissions,
+               bool ignore_actuators = false) override;
 
   void ReadSim(ros::Time time, ros::Duration period) override;
 
@@ -27,7 +30,7 @@ public:
 protected:
   hardware_interface::MujocoSpinalInterface spinal_interface_;
 
-  std::vector<std::string> rotor_list_;
+  RotorActuators rotors_;
   ros::Publisher ground_truth_pub_;
   ros::Publisher mocap_pub_;
   double ground_truth_pub_rate_;
@@ -40,4 +43,4 @@ protected:
 
   ros::Time last_mocap_time_;
 };
-}  // namespace mujoco_ros_control
+}  // namespace mujoco_ros::control

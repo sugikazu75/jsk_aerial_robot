@@ -33,12 +33,13 @@ bool DefaultAerialRobotHWSim::InitSim(const mjModel* m_ptr, mjData* d_ptr, mujoc
   }
 
   /* Initialize standard joint handlers */
-  DefaultRobotHWSim::InitSim(m_ptr, d_ptr, mujoco_env_ptr, robot_namespace, model_nh, urdf_model,
-                             standard_transmissions);
+  if (!DefaultRobotHWSim::InitSim(m_ptr, d_ptr, mujoco_env_ptr, robot_namespace, model_nh, urdf_model,
+                                  standard_transmissions))
+    return false;
 
   /* Initialize rotor handlers */
   size_t num_rotors = rotor_transmissions.size();
-  rotor_names_.resize(num_rotors);
+  std::vector<std::string> rotor_names(num_rotors);
   rotor_cmd_.resize(num_rotors);
   rotor_pos_.resize(num_rotors);
   rotor_vel_.resize(num_rotors);
@@ -49,19 +50,22 @@ bool DefaultAerialRobotHWSim::InitSim(const mjModel* m_ptr, mjData* d_ptr, mujoc
 
     std::string joint_name = transmission.joints_[0].name_;
 
-    rotor_names_.at(i) = joint_name;
+    rotor_names.at(i) = joint_name;
     rotor_cmd_.at(i) = 0.0;
     rotor_pos_.at(i) = 0.0;
     rotor_vel_.at(i) = 0.0;
     rotor_eff_.at(i) = 0.0;
 
     /* create handle for each rotor */
-    hardware_interface::JointStateHandle state_handle(rotor_names_.at(i), &rotor_pos_.at(i), &rotor_vel_.at(i),
+    hardware_interface::JointStateHandle state_handle(rotor_names.at(i), &rotor_pos_.at(i), &rotor_vel_.at(i),
                                                       &rotor_eff_.at(i));
     hardware_interface::JointHandle rotor_handle(state_handle, &rotor_cmd_.at(i));
 
     rotor_interface_.registerHandle(rotor_handle);
   }
+
+  if (!rotors_.init(m_ptr, mujoco_env_ptr, rotor_names))
+    return false;
 
   registerInterface(&rotor_interface_);
 
@@ -110,13 +114,7 @@ void DefaultAerialRobotHWSim::WriteSim(ros::Time time, ros::Duration period)
 {
   DefaultRobotHWSim::WriteSim(time, period);
 
-  /* rotor part */
-  for (size_t i = 0; i < rotor_names_.size(); i++)
-  {
-    int rotor_id = mj_name2id(m_ptr_, mjtObj_::mjOBJ_ACTUATOR, rotor_names_[i].c_str());
-    if (std::isfinite(rotor_cmd_.at(i)))
-      d_ptr_->ctrl[rotor_id] = rotor_cmd_.at(i);
-  }
+  rotors_.write(d_ptr_, e_stop_active_, [this](size_t i) { return rotor_cmd_[i]; });
 }
 
 void DefaultAerialRobotHWSim::publishOdometry(ros::Time time)
